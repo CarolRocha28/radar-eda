@@ -4,6 +4,7 @@ import re
 import sys
 import time
 from datetime import date, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import duckdb
@@ -53,10 +54,22 @@ def brl(valor):
 
 
 def _fmt(col, val):
-    """Formata um valor para exibicao em texto simples."""
+    """Formata um valor para exibicao em texto simples.
+
+    Controles de acesso documentados:
+    - O banco e aberto com read_only=True: DuckDB rejeita automaticamente INSERT,
+      UPDATE, DELETE, CREATE, DROP e qualquer escrita — controle positivo principal.
+    - validar_sql() garante SELECT/WITH como primeira instrucao e bloqueia tabelas
+      proibidas e funcoes de arquivo — defesa em profundidade.
+    - Apenas uma instrucao e executada por chamada (sem ';' no SQL aceito).
+    """
     if val is None:
         return "-"
     if col == "valor_estimado":
+        return brl(val)
+    # DuckDB retorna float (AVG) ou Decimal (SUM, MAX, MIN) para agregacoes de valor_estimado.
+    # COUNT(*) retorna int — nao e formatado como moeda.
+    if isinstance(val, (float, Decimal)):
         return brl(val)
     if isinstance(val, datetime):
         return val.strftime("%d/%m/%Y %H:%M")

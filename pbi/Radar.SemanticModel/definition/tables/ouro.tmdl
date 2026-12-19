@@ -28,7 +28,7 @@ table ouro
 			        {"link",                type text},
 			        {"area",                type text},
 			        {"dias_para_encerrar",  Int64.Type}
-			    })
+			    }, "en-US")
 			in
 			    Tipado
 			```

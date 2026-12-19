@@ -3,7 +3,6 @@
 import argparse
 import json
 import os
-import ssl
 import subprocess
 import sys
 import time
@@ -12,7 +11,6 @@ from pathlib import Path
 
 import duckdb
 import requests
-from requests.adapters import HTTPAdapter
 
 PASTA = Path(__file__).resolve().parent
 BANCO = PASTA / "radar.duckdb"
@@ -22,39 +20,25 @@ PIPELINE = PASTA / "pipeline.py"
 
 UA = "RadarLicitacoes/1.0"
 TIMEOUT = 60
-MAX_PAGINAS = 300   # por execução inteira, contando tentativas de todas as modalidades
+MAX_PAGINAS = 300   # tentativas HTTP por execucao (inclui retries e 429)
 MAX_DIAS = 7
 MAX_BUSCAS_HORA = 3
-ENDPOINT = "https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao"
 
+# www.pncp.gov.br tem certificado valido para o hostname.
+# pncp.gov.br apresenta certificado de www.pncp.gov.br — erro de config do servidor.
+ENDPOINT = "https://www.pncp.gov.br/api/consulta/v1/contratacoes/publicacao"
 
-class _AdaptadorPNCP(HTTPAdapter):
-    """Mantém verificação da cadeia de CA mas dispensa validação de hostname.
-
-    O servidor do PNCP apresenta certificado para 'www.pncp.gov.br' enquanto
-    a API fica em 'pncp.gov.br' — erro de configuração do servidor, não do cliente.
-    assert_hostname=False instrui o urllib3 a aceitar o hostname;
-    verify_mode permanece CERT_REQUIRED para que a CA ainda seja verificada.
-    """
-    def init_poolmanager(self, *args, **kwargs):
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False          # ssl module
-        kwargs["ssl_context"] = ctx
-        kwargs["assert_hostname"] = False   # urllib3
-        super().init_poolmanager(*args, **kwargs)
-
-    def proxy_manager_for(self, proxy, **proxy_kwargs):
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        proxy_kwargs["ssl_context"] = ctx
-        proxy_kwargs["assert_hostname"] = False
-        return super().proxy_manager_for(proxy, **proxy_kwargs)
+# Siglas validas do IBGE
+UFS_VALIDAS = frozenset([
+    "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA",
+    "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN",
+    "RS", "RO", "RR", "SC", "SP", "SE", "TO",
+])
 
 
 def _nova_sessao():
     s = requests.Session()
     s.headers["User-Agent"] = UA
-    s.mount("https://", _AdaptadorPNCP())
     return s
 
 
@@ -63,7 +47,7 @@ def _nova_sessao():
 # ---------------------------------------------------------------------------
 
 def buscas_recentes():
-    """Conta quantas buscas ocorreram na última hora em buscas.txt."""
+    """Conta quantas buscas ocorreram na ultima hora em buscas.txt."""
     if not BUSCAS.exists():
         return 0
     agora = datetime.now()
@@ -83,11 +67,15 @@ def registrar_busca():
 
 
 def checar_trava():
-    """Retorna True se há trava ativa. Avisa e apaga se abandonada (> 90 min)."""
+    """Retorna True se ha trava ativa. Avisa e apaga se abandonada (> 90 min)."""
     if not LOCK.exists():
         return False
     try:
-        inicio = datetime.fromisoformat(LOCK.read_text(encoding="utf-8").strip())
+        conteudo = LOCK.read_text(encoding="utf-8").strip()
+        # Formato do conteudo: "PID:ISOFORMAT"
+        partes = conteudo.split(":", 1)
+        iso = partes[1] if len(partes) == 2 and partes[0].isdigit() else conteudo
+        inicio = datetime.fromisoformat(iso)
         if (datetime.now() - inicio).total_seconds() > 90 * 60:
             print("Aviso: trava abandonada (mais de 90 minutos). Apagando e continuando.")
             LOCK.unlink()
@@ -98,17 +86,30 @@ def checar_trava():
 
 
 def criar_trava():
-    """Cria coleta.lock atomicamente. Levanta FileExistsError se já existir."""
+    """Cria coleta.lock atomicamente com 'PID:isoformat'.
+    Retorna o conteudo gravado (necessario para apagar_trava).
+    Levanta FileExistsError se outro processo ja criou a trava.
+    """
+    conteudo = f"{os.getpid()}:{datetime.now().isoformat()}"
     fd = os.open(str(LOCK), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     try:
-        os.write(fd, datetime.now().isoformat().encode("utf-8"))
+        os.write(fd, conteudo.encode("utf-8"))
     finally:
         os.close(fd)
+    return conteudo
 
 
-def apagar_trava():
-    if LOCK.exists():
-        LOCK.unlink()
+def apagar_trava(meu_conteudo: str):
+    """Remove coleta.lock somente se o conteudo for o que esta instancia gravou.
+    Nao apaga trava de outro processo (ex.: processo A nao apaga trava do B).
+    """
+    if not LOCK.exists():
+        return
+    try:
+        if LOCK.read_text(encoding="utf-8").strip() == meu_conteudo:
+            LOCK.unlink()
+    except Exception:
+        pass
 
 
 # ---------------------------------------------------------------------------
@@ -127,7 +128,9 @@ def criar_bronze(con):
 
 
 def salvar_lote(registros, uf, agora):
-    """Grava um lote de registros na bronze. Retorna (novos, atualizados, sem_id)."""
+    """Grava um lote de registros na bronze. Retorna (novos, atualizados, sem_id).
+    Abre e fecha a conexao a cada lote para liberar o banco imediatamente.
+    """
     novos = atualizados = sem_id = 0
     with duckdb.connect(str(BANCO)) as con:
         criar_bronze(con)
@@ -156,11 +159,18 @@ def salvar_lote(registros, uf, agora):
 
 
 # ---------------------------------------------------------------------------
-# coleta de páginas
+# coleta de paginas
 # ---------------------------------------------------------------------------
 
-def buscar_pagina(sessao, modalidade, uf, data_ini, data_fim, pagina):
-    """Busca uma página. Retorna (registros, total_paginas). Levanta em falha definitiva."""
+def buscar_pagina(sessao, modalidade, uf, data_ini, data_fim, pagina, contador):
+    """Busca uma pagina. Retorna (registros, total_paginas).
+
+    contador e uma lista [n] compartilhada pelo chamador.
+    Cada tentativa HTTP (inclusive 429 e retries por erro) e contabilizada
+    incrementando contador[0] ANTES de ser realizada.
+    Levanta RuntimeError quando o limite global e atingido.
+    Levanta requests.RequestException em falha definitiva apos 3 tentativas.
+    """
     params = {
         "dataInicial": data_ini,
         "dataFinal": data_fim,
@@ -170,8 +180,17 @@ def buscar_pagina(sessao, modalidade, uf, data_ini, data_fim, pagina):
         "tamanhoPagina": 50,
     }
     esperas = [5, 10, 20]
-    tentativa = 0
+    tentativa_erro = 0
+
     while True:
+        # Contabiliza ANTES de realizar — garante que nenhuma execucao ultrapasse o limite
+        contador[0] += 1
+        if contador[0] > MAX_PAGINAS:
+            raise RuntimeError(
+                f"Limite de {MAX_PAGINAS} tentativas HTTP atingido. "
+                "Coleta encerrada; dados anteriores foram preservados."
+            )
+
         try:
             resp = sessao.get(ENDPOINT, params=params, timeout=TIMEOUT)
             if resp.status_code == 204:
@@ -186,36 +205,57 @@ def buscar_pagina(sessao, modalidade, uf, data_ini, data_fim, pagina):
                         secs = max(1, int((dt - datetime.utcnow()).total_seconds()))
                     except Exception:
                         secs = 55
-                print(f"  429 – aguardando {secs}s...")
+                print(f"  429 — aguardando {secs}s...")
                 time.sleep(secs)
-                continue  # 429 não consume tentativa de erro normal
+                continue  # 429 ja foi contabilizado; proxima iteracao incrementa de novo
             resp.raise_for_status()
             dados = resp.json()
             if not dados or not dados.get("data"):
                 return [], dados.get("totalPaginas", 0) if dados else 0
             return dados["data"], dados.get("totalPaginas", 1)
+        except RuntimeError:
+            raise
         except requests.RequestException as exc:
-            if tentativa >= 3:
+            if tentativa_erro >= 3:
                 raise
-            espera = esperas[tentativa]
-            print(f"  Falha ({exc}). Aguardando {espera}s (tentativa {tentativa + 1}/3).")
+            espera = esperas[tentativa_erro]
+            print(f"  Falha ({exc}). Aguardando {espera}s (tentativa {tentativa_erro + 1}/3).")
             time.sleep(espera)
-            tentativa += 1
+            tentativa_erro += 1
+            # proxima iteracao do while incrementa o contador antes da nova tentativa
 
 
 # ---------------------------------------------------------------------------
-# modos de operação
+# modos de operacao
 # ---------------------------------------------------------------------------
 
 def modo_estimativa(sessao, uf, data_ini, data_fim, modalidades):
-    """Lê só a primeira página de cada modalidade e exibe estimativa. Nada é gravado."""
+    """Le so a primeira pagina de cada modalidade e exibe estimativa. Nada e gravado.
+    Respeita o intervalo de 1s entre requisicoes e o limite global de tentativas.
+    """
+    contador = [0]
     total_pags = 0
+    primeira_req = True
+
     for mod in modalidades:
-        _, tp = buscar_pagina(sessao, mod, uf, data_ini, data_fim, 1)
+        if not primeira_req:
+            time.sleep(1)  # 1s entre todas as requisicoes, inclusive na estimativa
+        primeira_req = False
+
+        try:
+            _, tp = buscar_pagina(sessao, mod, uf, data_ini, data_fim, 1, contador)
+        except RuntimeError as exc:
+            print(f"  {exc}")
+            break
+        except Exception as exc:
+            print(f"  Erro na modalidade {mod}: {exc}")
+            break
+
         tp = tp or 0
         mins = max(1, tp // 7)
         print(f"  Modalidade {mod}: ~{tp} pag., ~{mins} min.")
         total_pags += tp
+
     total_mins = max(1, total_pags // 7)
     print(f"  Total: ~{total_pags} pag., ~{total_mins} min. estimados.")
 
@@ -224,12 +264,12 @@ def modo_coleta(sessao, uf, data_ini, data_fim, modalidades):
     """Coleta todos os registros progressivamente e os grava na bronze.
 
     Retorna (vieram, novos, atualizados, sem_id, saiu_com_erro).
-    A trava deve ter sido criada antes de chamar esta função.
-    O limite de 300 páginas é global (todas as modalidades somadas).
-    O intervalo de 1 segundo vale entre TODAS as requisições, inclusive ao mudar modalidade.
+    A trava deve ter sido criada antes de chamar esta funcao.
+    O limite de MAX_PAGINAS tentativas HTTP e global (todas as modalidades somadas).
+    O intervalo de 1s vale entre TODAS as requisicoes.
     """
     agora = datetime.now()
-    paginas_tentadas = 0  # contador global por execução
+    contador = [0]  # contador global de tentativas HTTP compartilhado por buscar_pagina
     vieram = novos_total = atualizados_total = sem_id_total = 0
     saiu_com_erro = False
     primeira_req = True
@@ -240,24 +280,21 @@ def modo_coleta(sessao, uf, data_ini, data_fim, modalidades):
         total_paginas = None
 
         while True:
-            if paginas_tentadas >= MAX_PAGINAS:
-                print(f"Limite de {MAX_PAGINAS} paginas por execucao atingido.")
-                return vieram, novos_total, atualizados_total, sem_id_total, saiu_com_erro
-
-            # Intervalo de 1s entre TODAS as requisições (inclusive mudança de modalidade)
             if not primeira_req:
                 time.sleep(1)
             primeira_req = False
 
             try:
-                dados, tp = buscar_pagina(sessao, mod, uf, data_ini, data_fim, pagina)
+                dados, tp = buscar_pagina(sessao, mod, uf, data_ini, data_fim, pagina, contador)
+            except RuntimeError as exc:
+                # Limite de tentativas atingido — encerra tudo e marca como incompleto
+                print(str(exc))
+                saiu_com_erro = True
+                return vieram, novos_total, atualizados_total, sem_id_total, saiu_com_erro
             except Exception as exc:
                 print(f"  Erro definitivo na pagina {pagina}: {exc}")
                 saiu_com_erro = True
-                paginas_tentadas += 1
-                break  # passa para próxima modalidade (mantém o que foi gravado)
-
-            paginas_tentadas += 1
+                break  # passa para proxima modalidade; dados ja gravados sao preservados
 
             if total_paginas is None:
                 total_paginas = tp
@@ -295,8 +332,10 @@ def main():
                         help="Coleta diaria automatizada (remove limites de dias e buscas)")
     args = parser.parse_args()
 
-    if not args.uf.isalpha() or len(args.uf) != 2:
-        print("Erro: --uf deve ter exatamente 2 letras (ex: MG, SP).")
+    # Validacao da UF contra lista IBGE
+    uf = args.uf.upper()
+    if uf not in UFS_VALIDAS:
+        print(f"Erro: '{uf}' nao e uma UF valida. Use a sigla de um estado brasileiro (ex: MG, SP).")
         sys.exit(1)
 
     if args.dias < 1:
@@ -305,27 +344,31 @@ def main():
 
     try:
         modalidades = [int(m.strip()) for m in args.modalidades.split(",")]
+        if not modalidades:
+            raise ValueError("lista vazia")
     except ValueError:
-        print("Erro: --modalidades deve conter numeros inteiros separados por virgula.")
+        print("Erro: --modalidades deve conter numeros inteiros separados por virgula (ex: 6,8,4).")
         sys.exit(1)
 
-    uf = args.uf.upper()
     hoje = date.today()
     data_fim = hoje.strftime("%Y%m%d")
     data_ini = (hoje - timedelta(days=args.dias - 1)).strftime("%Y%m%d")
 
-    # --- Estimativa: sem busca registrada, sem lock ---
+    # --- Estimativa: sem busca registrada, sem lock, sem gravacao ---
     if args.estimar:
+        if not args.diaria and args.dias > MAX_DIAS:
+            print(f"Erro: --dias maximo e {MAX_DIAS} para estimativa sem --diaria.")
+            sys.exit(1)
         print(f"Estimativa: UF={uf}, periodo {data_ini}-{data_fim}, modalidades {modalidades}")
         modo_estimativa(_nova_sessao(), uf, data_ini, data_fim, modalidades)
         return
 
-    # --- Validações (antes de registrar busca) ---
+    # --- Validacoes antes de registrar busca ou criar trava ---
     if not args.diaria and args.dias > MAX_DIAS:
         print(f"Erro: --dias maximo e {MAX_DIAS}. Use --diaria para coletar mais.")
         sys.exit(1)
 
-    # Busca barrada pela trava nao conta no limite
+    # Busca barrada pela trava nao conta no limite de buscas
     if checar_trava():
         print("Coleta ja em andamento (coleta.lock). Saindo.")
         sys.exit(0)
@@ -334,15 +377,18 @@ def main():
         if buscas_recentes() >= MAX_BUSCAS_HORA:
             print(f"Limite de {MAX_BUSCAS_HORA} buscas por hora atingido. Aguarde.")
             sys.exit(1)
-        # Registra antes das chamadas: busca que falha ainda conta
-        registrar_busca()
 
+    # Cria trava ANTES de registrar busca:
+    # se a criacao falhar (outra instancia ganhou a corrida), nao registramos busca.
     try:
-        criar_trava()
+        meu_lock = criar_trava()
     except FileExistsError:
-        # Outra instancia criou o lock entre o checar_trava e o criar_trava
         print("Coleta ja em andamento (coleta.lock criado por outra instancia). Saindo.")
         sys.exit(0)
+
+    # Busca registrada so apos a trava ser criada com sucesso
+    if not args.diaria:
+        registrar_busca()
 
     saiu_com_erro = False
     try:
@@ -354,9 +400,11 @@ def main():
         partes = [f"Vieram: {vieram}", f"Novos: {novos}", f"Atualizados: {atualizados}"]
         if sem_id:
             partes.append(f"Sem id_pncp (ignorados): {sem_id}")
+        if saiu_com_erro:
+            partes.append("COLETA INCOMPLETA")
         print("\n" + " | ".join(partes))
 
-        # Chama pipeline ainda com a trava
+        # Chama pipeline ainda com a trava ativa
         if PIPELINE.exists():
             print("Rodando pipeline.py...")
             env = os.environ.copy()
@@ -369,7 +417,7 @@ def main():
             print("pipeline.py nao encontrado; pulando reconstrucao das camadas.")
 
     finally:
-        apagar_trava()
+        apagar_trava(meu_lock)
 
     if saiu_com_erro:
         sys.exit(1)
