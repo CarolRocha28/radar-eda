@@ -1,0 +1,154 @@
+table ouro
+	lineageTag: a1b2c3d4-0001-0001-0001-000000000001
+
+	/// Altere a variável Pasta se o projeto for movido para outra máquina.
+	partition ouro = m
+		mode: import
+		source
+			```
+			let
+			    Pasta = "C:\Users\carol\orca\projects\Home",
+			    Fonte = Csv.Document(
+			        File.Contents(Pasta & "\dados\ouro.csv"),
+			        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.None]
+			    ),
+			    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
+			    Tipado = Table.TransformColumnTypes(Cabecalho, {
+			        {"id_pncp",             type text},
+			        {"orgao",               type text},
+			        {"municipio",           type text},
+			        {"uf",                  type text},
+			        {"modalidade",          type text},
+			        {"situacao",            type text},
+			        {"objeto",              type text},
+			        {"valor_estimado",      type number},
+			        {"publicado_em",        type date},
+			        {"abre_em",             type datetime},
+			        {"encerra_em",          type datetime},
+			        {"link",                type text},
+			        {"area",                type text},
+			        {"dias_para_encerrar",  Int64.Type}
+			    })
+			in
+			    Tipado
+			```
+
+	column id_pncp
+		dataType: string
+		lineageTag: a1b2c3d4-0001-0001-0002-000000000001
+		summarizeBy: none
+		sourceColumn: id_pncp
+
+		annotation SummarizationSetBy = Automatic
+
+	column orgao
+		dataType: string
+		lineageTag: a1b2c3d4-0001-0001-0003-000000000001
+		summarizeBy: none
+		sourceColumn: orgao
+
+		annotation SummarizationSetBy = Automatic
+
+	column municipio
+		dataType: string
+		lineageTag: a1b2c3d4-0001-0001-0004-000000000001
+		summarizeBy: none
+		sourceColumn: municipio
+
+		annotation SummarizationSetBy = Automatic
+
+	column uf
+		dataType: string
+		lineageTag: a1b2c3d4-0001-0001-0005-000000000001
+		summarizeBy: none
+		sourceColumn: uf
+
+		annotation SummarizationSetBy = Automatic
+
+	column modalidade
+		dataType: string
+		lineageTag: a1b2c3d4-0001-0001-0006-000000000001
+		summarizeBy: none
+		sourceColumn: modalidade
+
+		annotation SummarizationSetBy = Automatic
+
+	column situacao
+		dataType: string
+		lineageTag: a1b2c3d4-0001-0001-0007-000000000001
+		summarizeBy: none
+		sourceColumn: situacao
+
+		annotation SummarizationSetBy = Automatic
+
+	column objeto
+		dataType: string
+		lineageTag: a1b2c3d4-0001-0001-0008-000000000001
+		summarizeBy: none
+		sourceColumn: objeto
+
+		annotation SummarizationSetBy = Automatic
+
+	column valor_estimado
+		dataType: double
+		lineageTag: a1b2c3d4-0001-0001-0009-000000000001
+		summarizeBy: sum
+		sourceColumn: valor_estimado
+		formatString: R$ #,0.00
+
+		annotation SummarizationSetBy = Automatic
+		annotation PBI_FormatHint = {"currencyCulture":"pt-BR"}
+
+	column publicado_em
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: a1b2c3d4-0001-0001-0010-000000000001
+		summarizeBy: none
+		sourceColumn: publicado_em
+
+		annotation SummarizationSetBy = Automatic
+		annotation UnderlyingDateTimeDataType = Date
+
+	column abre_em
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:mm
+		lineageTag: a1b2c3d4-0001-0001-0011-000000000001
+		summarizeBy: none
+		sourceColumn: abre_em
+
+		annotation SummarizationSetBy = Automatic
+
+	column encerra_em
+		dataType: dateTime
+		formatString: dd/mm/yyyy hh:mm
+		lineageTag: a1b2c3d4-0001-0001-0012-000000000001
+		summarizeBy: none
+		sourceColumn: encerra_em
+
+		annotation SummarizationSetBy = Automatic
+
+	column link
+		dataType: string
+		lineageTag: a1b2c3d4-0001-0001-0013-000000000001
+		summarizeBy: none
+		sourceColumn: link
+
+		annotation SummarizationSetBy = Automatic
+
+	column area
+		dataType: string
+		lineageTag: a1b2c3d4-0001-0001-0014-000000000001
+		summarizeBy: none
+		sourceColumn: area
+
+		annotation SummarizationSetBy = Automatic
+
+	column dias_para_encerrar
+		dataType: int64
+		lineageTag: a1b2c3d4-0001-0001-0015-000000000001
+		summarizeBy: none
+		sourceColumn: dias_para_encerrar
+
+		annotation SummarizationSetBy = Automatic
+
+	annotation PBI_ResultType = "Table"
