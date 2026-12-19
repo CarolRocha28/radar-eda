@@ -28,6 +28,9 @@ MAX_BUSCAS_HORA = 3
 # pncp.gov.br apresenta certificado de www.pncp.gov.br — erro de config do servidor.
 ENDPOINT = "https://www.pncp.gov.br/api/consulta/v1/contratacoes/publicacao"
 
+# Codigos de modalidade aceitos pelo PNCP (Lei 14.133/2021 e normativas SEGES)
+MODALIDADES_VALIDAS = frozenset(range(1, 14))  # 1 a 13 inclusive
+
 # Siglas validas do IBGE
 UFS_VALIDAS = frozenset([
     "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA",
@@ -343,11 +346,28 @@ def main():
         sys.exit(1)
 
     try:
-        modalidades = [int(m.strip()) for m in args.modalidades.split(",")]
-        if not modalidades:
+        modalidades_raw = [int(m.strip()) for m in args.modalidades.split(",")]
+        if not modalidades_raw:
             raise ValueError("lista vazia")
     except ValueError:
         print("Erro: --modalidades deve conter numeros inteiros separados por virgula (ex: 6,8,4).")
+        sys.exit(1)
+
+    # Deduplica preservando ordem e valida contra codigos PNCP conhecidos
+    vistos: set[int] = set()
+    modalidades: list[int] = []
+    invalidos: list[int] = []
+    for m in modalidades_raw:
+        if m not in MODALIDADES_VALIDAS:
+            invalidos.append(m)
+        elif m not in vistos:
+            modalidades.append(m)
+            vistos.add(m)
+    if invalidos:
+        print(f"Erro: modalidade(s) invalida(s): {invalidos}. Valores aceitos: 1 a 13.")
+        sys.exit(1)
+    if not modalidades:
+        print("Erro: nenhuma modalidade valida informada.")
         sys.exit(1)
 
     hoje = date.today()

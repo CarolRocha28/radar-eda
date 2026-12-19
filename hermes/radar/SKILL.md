@@ -38,7 +38,7 @@ Nunca use `&&` para encadear comandos. Use chamadas separadas.
 - Informe em uma linha os filtros usados (área, UF, município, período).
 - Se não houver dados: "Não há editais com esses critérios na base."
 - Se o resultado for limitado a 30 linhas, informe que há mais resultados e sugira filtros.
-- Diferencie editais abertos (dias_para_encerrar >= 0) dos encerrados (< 0).
+- Diferencie editais abertos (encerra_em > current_timestamp) dos encerrados. Não use dias_para_encerrar para classificar aberto/encerrado — esse campo é calculado em data fixada pela pipeline, não em tempo real.
 - Para perguntas sobre hoje ou ontem: verifique antes a data da última coleta (ver --status abaixo).
 
 ## Situação da base
@@ -89,14 +89,15 @@ A base pode cobrir apenas alguns dias de cada mês, tornando a comparação enga
 C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\projects\Home\consultar.py --status
 ```
 
-**Passo 2 — identificar os períodos disponíveis:**
+**Passo 2 — identificar os períodos disponíveis E lacunas de cobertura:**
 ```
-C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\projects\Home\consultar.py "SELECT MIN(publicado_em) AS inicio, MAX(publicado_em) AS fim, COUNT(*) AS total FROM ouro"
+C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\projects\Home\consultar.py "SELECT strftime(publicado_em, '%Y-%m') AS mes, MIN(publicado_em) AS inicio, MAX(publicado_em) AS fim, COUNT(DISTINCT publicado_em) AS dias_com_dados, COUNT(*) AS total FROM ouro GROUP BY mes ORDER BY mes"
 ```
 
 **Passo 3 — avaliar se a comparação é possível:**
-- Se a base cobre menos de 7 dias do mês anterior: a comparação não é válida. Informe a limitação e ofereça coletar mais dados (com confirmação do usuário, respeitando o limite de 7 dias e 3 buscas/hora).
-- Se há cobertura equivalente nos dois meses: compare o mesmo intervalo de dias (ex.: se hoje é dia 10, compare dias 1–10 de cada mês).
+- MIN e MAX de publicado_em não provam cobertura contínua: pode haver lacunas de dias sem coleta. Use `dias_com_dados` (dias distintos com publicação) para medir cobertura real.
+- Se a base cobre menos de 7 dias distintos do mês anterior: a comparação não é válida. Informe a limitação e ofereça coletar mais dados (com confirmação do usuário, respeitando o limite de 7 dias e 3 buscas/hora).
+- Se há cobertura equivalente nos dois meses (mesmo intervalo de dias e sem lacunas evidentes): compare o mesmo intervalo de dias (ex.: se hoje é dia 10, compare dias 1–10 de cada mês).
 - Nunca interprete ausência de dados como ausência de licitações — pode ser apenas falta de coleta.
 - Nunca calcule crescimento percentual quando um dos períodos tem dados insuficientes.
 
@@ -114,7 +115,7 @@ Se a pergunta não mencionar a área, pergunte "Qual área? (TI, Obras, Saúde, 
 
 ## Editais que encerram em breve (próximos 7 dias)
 ```
-C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\projects\Home\consultar.py "SELECT objeto, orgao, municipio, area, encerra_em, dias_para_encerrar, valor_estimado, link FROM ouro WHERE dias_para_encerrar BETWEEN 0 AND 7 ORDER BY dias_para_encerrar"
+C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\projects\Home\consultar.py "SELECT objeto, orgao, municipio, area, encerra_em, dias_para_encerrar, valor_estimado, link FROM ouro WHERE encerra_em > current_timestamp AND encerra_em <= current_timestamp + INTERVAL 7 DAYS ORDER BY encerra_em"
 ```
 
 ## Maior edital (qualquer área)

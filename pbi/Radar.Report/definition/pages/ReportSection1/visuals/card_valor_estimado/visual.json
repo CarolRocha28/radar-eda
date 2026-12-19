@@ -1,0 +1,8 @@
+{
+  "name": "card_valor_estimado",
+  "position": {"x": 260, "y": 20, "z": 2, "width": 260, "height": 100, "tabOrder": 1},
+  "config": "{\"name\":\"card_valor_estimado\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":260,\"height\":100},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"card\",\"projections\":{\"Values\":[{\"queryRef\":\"Sum(ouro.valor_estimado)\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"valor_estimado\"}},\"Function\":0},\"Name\":\"Sum(ouro.valor_estimado)\"}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'Valor Estimado Total'\"}}}}}]}}}",
+  "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"valor_estimado\"}},\"Function\":0},\"Name\":\"Sum(ouro.valor_estimado)\"}]}",
+  "dataTransforms": "{\"selects\":[{\"queryName\":\"Sum(ouro.valor_estimado)\",\"displayName\":\"Soma de valor_estimado\",\"roles\":{\"Values\":0}}],\"dataReductionAlgorithm\":{\"top\":{}},\"version\":2}",
+  "filters": "[]"
+}

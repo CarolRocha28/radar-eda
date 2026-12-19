@@ -45,8 +45,6 @@ def brl(valor):
         v = round(float(valor), 2)
     except (TypeError, ValueError):
         return str(valor)
-    if v == 0.0:
-        return "nao informado"
     # Formata a parte inteira com separador de milhar (ponto no BR)
     partes = f"{v:.2f}".split(".")
     inteiro_fmt = f"{int(partes[0]):,}".replace(",", ".")
@@ -67,10 +65,13 @@ def _fmt(col, val):
         return "-"
     if col == "valor_estimado":
         return brl(val)
-    # DuckDB retorna float (AVG) ou Decimal (SUM, MAX, MIN) para agregacoes de valor_estimado.
+    # DuckDB retorna float (AVG) ou Decimal (SUM, MAX, MIN) para agregacoes numericas.
     # COUNT(*) retorna int — nao e formatado como moeda.
+    # Apenas colunas cujo nome contem "valor" recebem formatacao monetaria.
     if isinstance(val, (float, Decimal)):
-        return brl(val)
+        if "valor" in col.lower():
+            return brl(val)
+        return str(round(float(val), 4)).rstrip("0").rstrip(".")
     if isinstance(val, datetime):
         return val.strftime("%d/%m/%Y %H:%M")
     if isinstance(val, date):
