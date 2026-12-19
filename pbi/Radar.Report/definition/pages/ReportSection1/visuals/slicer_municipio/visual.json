@@ -1,8 +1,131 @@
 {
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "slicer_municipio",
-  "position": {"x": 860, "y": 200, "z": 9, "width": 400, "height": 160, "tabOrder": 8},
-  "config": "{\"name\":\"slicer_municipio\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":400,\"height\":160},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"slicer\",\"projections\":{\"Values\":[{\"queryRef\":\"ouro.municipio\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"municipio\"},\"Name\":\"ouro.municipio\"}]},\"objects\":{\"data\":[{\"properties\":{\"mode\":{\"expr\":{\"Literal\":{\"Value\":\"'List'\"}}}}}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'Munic\\u00edpio'\"}}}}}]}}}",
-  "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"municipio\"},\"Name\":\"ouro.municipio\"}]}",
-  "dataTransforms": "{\"selects\":[{\"queryName\":\"ouro.municipio\",\"displayName\":\"municipio\",\"roles\":{\"Values\":0}}],\"dataReductionAlgorithm\":{\"top\":{\"count\":1000}},\"version\":2}",
-  "filters": "[]"
+  "position": {
+    "x": 860,
+    "y": 200,
+    "z": 9,
+    "width": 400,
+    "height": 160,
+    "tabOrder": 8
+  },
+  "visual": {
+    "visualType": "slicer",
+    "layout": {
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "width": 400,
+        "height": 160
+      },
+      "displayState": {
+        "mode": 0
+      }
+    },
+    "projections": {
+      "Values": [
+        {
+          "queryRef": "ouro.municipio",
+          "active": false
+        }
+      ]
+    },
+    "prototypeQuery": {
+      "Version": 2,
+      "From": [
+        {
+          "Name": "o",
+          "Entity": "ouro",
+          "Type": 0
+        }
+      ],
+      "Select": [
+        {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Source": "o"
+              }
+            },
+            "Property": "municipio"
+          },
+          "Name": "ouro.municipio"
+        }
+      ]
+    },
+    "vcObjects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Município'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "data": [
+        {
+          "properties": {
+            "mode": {
+              "expr": {
+                "Literal": {
+                  "Value": "'List'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "query": {
+      "Version": 2,
+      "From": [
+        {
+          "Name": "o",
+          "Entity": "ouro",
+          "Type": 0
+        }
+      ],
+      "Select": [
+        {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Source": "o"
+              }
+            },
+            "Property": "municipio"
+          },
+          "Name": "ouro.municipio"
+        }
+      ]
+    },
+    "dataTransforms": {
+      "selects": [
+        {
+          "queryName": "ouro.municipio",
+          "displayName": "municipio",
+          "roles": {
+            "Values": 0
+          }
+        }
+      ],
+      "dataReductionAlgorithm": {
+        "top": {
+          "count": 1000
+        }
+      },
+      "version": 2
+    }
+  },
+  "filterConfig": {
+    "filters": []
+  }
 }

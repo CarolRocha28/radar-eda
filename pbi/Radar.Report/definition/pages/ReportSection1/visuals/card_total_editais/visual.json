@@ -1,8 +1,124 @@
 {
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "card_total_editais",
-  "position": {"x": 20, "y": 20, "z": 1, "width": 220, "height": 100, "tabOrder": 0},
-  "config": "{\"name\":\"card_total_editais\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":220,\"height\":100},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"card\",\"projections\":{\"Values\":[{\"queryRef\":\"CountNonNull(ouro.id_pncp)\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5},\"Name\":\"CountNonNull(ouro.id_pncp)\"}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'Total de Editais'\"}}}}}]}}}",
-  "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5},\"Name\":\"CountNonNull(ouro.id_pncp)\"}]}",
-  "dataTransforms": "{\"selects\":[{\"queryName\":\"CountNonNull(ouro.id_pncp)\",\"displayName\":\"Contagem de id_pncp\",\"roles\":{\"Values\":0}}],\"dataReductionAlgorithm\":{\"top\":{}},\"version\":2}",
-  "filters": "[]"
+  "position": {
+    "x": 20,
+    "y": 20,
+    "z": 1,
+    "width": 220,
+    "height": 100,
+    "tabOrder": 0
+  },
+  "visual": {
+    "visualType": "card",
+    "layout": {
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "width": 220,
+        "height": 100
+      },
+      "displayState": {
+        "mode": 0
+      }
+    },
+    "projections": {
+      "Values": [
+        {
+          "queryRef": "CountNonNull(ouro.id_pncp)",
+          "active": false
+        }
+      ]
+    },
+    "prototypeQuery": {
+      "Version": 2,
+      "From": [
+        {
+          "Name": "o",
+          "Entity": "ouro",
+          "Type": 0
+        }
+      ],
+      "Select": [
+        {
+          "Aggregation": {
+            "Expression": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Source": "o"
+                  }
+                },
+                "Property": "id_pncp"
+              }
+            },
+            "Function": 5
+          },
+          "Name": "CountNonNull(ouro.id_pncp)"
+        }
+      ]
+    },
+    "vcObjects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Total de Editais'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "query": {
+      "Version": 2,
+      "From": [
+        {
+          "Name": "o",
+          "Entity": "ouro",
+          "Type": 0
+        }
+      ],
+      "Select": [
+        {
+          "Aggregation": {
+            "Expression": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Source": "o"
+                  }
+                },
+                "Property": "id_pncp"
+              }
+            },
+            "Function": 5
+          },
+          "Name": "CountNonNull(ouro.id_pncp)"
+        }
+      ]
+    },
+    "dataTransforms": {
+      "selects": [
+        {
+          "queryName": "CountNonNull(ouro.id_pncp)",
+          "displayName": "Contagem de id_pncp",
+          "roles": {
+            "Values": 0
+          }
+        }
+      ],
+      "dataReductionAlgorithm": {
+        "top": {}
+      },
+      "version": 2
+    }
+  },
+  "filterConfig": {
+    "filters": []
+  }
 }

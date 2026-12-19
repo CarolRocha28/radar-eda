@@ -71,7 +71,8 @@ def _fmt(col, val):
     if isinstance(val, (float, Decimal)):
         if "valor" in col.lower():
             return brl(val)
-        return str(round(float(val), 4)).rstrip("0").rstrip(".")
+        s = f"{round(float(val), 4):.4f}".rstrip("0").rstrip(".")
+        return s.replace(".", ",")
     if isinstance(val, datetime):
         return val.strftime("%d/%m/%Y %H:%M")
     if isinstance(val, date):
@@ -115,6 +116,9 @@ def validar_sql(sql):
         if re.search(rf"\b{tabela}\b", sem_strings, re.IGNORECASE):
             return False, f"Acesso a tabela '{tabela}' nao e permitido. Use apenas 'ouro'."
 
+    if not re.search(r"\bouro\b", sem_strings, re.IGNORECASE):
+        return False, "Consulta deve referenciar a tabela 'ouro'."
+
     for func in _FUNCS_ARQUIVO:
         if re.search(rf"\b{func}\b", sem_strings, re.IGNORECASE):
             return False, f"Funcao '{func}' nao e permitida."
@@ -136,13 +140,14 @@ def cmd_query(sql):
     try:
         cur = con.execute(sql)
         colunas = [d[0] for d in cur.description]
-        linhas = cur.fetchmany(MAX_LINHAS)
+        linhas = cur.fetchmany(MAX_LINHAS + 1)
         if not linhas:
             print("Nenhum resultado.")
             return
-        for linha in linhas:
+        excedeu = len(linhas) > MAX_LINHAS
+        for linha in linhas[:MAX_LINHAS]:
             formatar_linha(linha, colunas)
-        if len(linhas) == MAX_LINHAS:
+        if excedeu:
             print(f"[Exibindo ate {MAX_LINHAS} linhas. Adicione filtros para refinar.]")
     except Exception as exc:
         print(f"Erro na consulta: {exc}")
@@ -251,7 +256,10 @@ def cmd_status():
 
     if LOCK.exists():
         try:
-            inicio = datetime.fromisoformat(LOCK.read_text(encoding="utf-8").strip())
+            conteudo = LOCK.read_text(encoding="utf-8").strip()
+            partes = conteudo.split(":", 1)
+            iso = partes[1] if len(partes) == 2 and partes[0].isdigit() else conteudo
+            inicio = datetime.fromisoformat(iso)
             minutos = int((datetime.now() - inicio).total_seconds() / 60)
             if minutos > 90:
                 print(f"Aviso: coleta em andamento ha {minutos} min (possivelmente abandonada).")

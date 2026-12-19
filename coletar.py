@@ -235,10 +235,12 @@ def buscar_pagina(sessao, modalidade, uf, data_ini, data_fim, pagina, contador):
 def modo_estimativa(sessao, uf, data_ini, data_fim, modalidades):
     """Le so a primeira pagina de cada modalidade e exibe estimativa. Nada e gravado.
     Respeita o intervalo de 1s entre requisicoes e o limite global de tentativas.
+    Retorna True se todas as modalidades foram consultadas, False se houve erro.
     """
     contador = [0]
     total_pags = 0
     primeira_req = True
+    completo = True
 
     for mod in modalidades:
         if not primeira_req:
@@ -249,9 +251,11 @@ def modo_estimativa(sessao, uf, data_ini, data_fim, modalidades):
             _, tp = buscar_pagina(sessao, mod, uf, data_ini, data_fim, 1, contador)
         except RuntimeError as exc:
             print(f"  {exc}")
+            completo = False
             break
         except Exception as exc:
             print(f"  Erro na modalidade {mod}: {exc}")
+            completo = False
             break
 
         tp = tp or 0
@@ -261,6 +265,9 @@ def modo_estimativa(sessao, uf, data_ini, data_fim, modalidades):
 
     total_mins = max(1, total_pags // 7)
     print(f"  Total: ~{total_pags} pag., ~{total_mins} min. estimados.")
+    if not completo:
+        print("  Aviso: estimativa incompleta — nem todas as modalidades foram consultadas.")
+    return completo
 
 
 def modo_coleta(sessao, uf, data_ini, data_fim, modalidades):
@@ -380,7 +387,9 @@ def main():
             print(f"Erro: --dias maximo e {MAX_DIAS} para estimativa sem --diaria.")
             sys.exit(1)
         print(f"Estimativa: UF={uf}, periodo {data_ini}-{data_fim}, modalidades {modalidades}")
-        modo_estimativa(_nova_sessao(), uf, data_ini, data_fim, modalidades)
+        ok = modo_estimativa(_nova_sessao(), uf, data_ini, data_fim, modalidades)
+        if not ok:
+            sys.exit(1)
         return
 
     # --- Validacoes antes de registrar busca ou criar trava ---
@@ -406,12 +415,12 @@ def main():
         print("Coleta ja em andamento (coleta.lock criado por outra instancia). Saindo.")
         sys.exit(0)
 
-    # Busca registrada so apos a trava ser criada com sucesso
-    if not args.diaria:
-        registrar_busca()
-
     saiu_com_erro = False
     try:
+        # Busca registrada dentro do bloco protegido: se falhar, a trava ainda e liberada
+        if not args.diaria:
+            registrar_busca()
+
         print(f"Coletando: UF={uf}, periodo {data_ini}-{data_fim}, modalidades {modalidades}")
         vieram, novos, atualizados, sem_id, saiu_com_erro = modo_coleta(
             _nova_sessao(), uf, data_ini, data_fim, modalidades

@@ -1,8 +1,191 @@
 {
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "line_publicacoes",
-  "position": {"x": 20, "y": 420, "z": 6, "width": 820, "height": 280, "tabOrder": 5},
-  "config": "{\"name\":\"line_publicacoes\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":820,\"height\":280},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"lineChart\",\"projections\":{\"Category\":[{\"queryRef\":\"ouro.publicado_em\",\"active\":false}],\"Y\":[{\"queryRef\":\"CountNonNull(ouro.id_pncp)\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"publicado_em\"},\"Name\":\"ouro.publicado_em\"},{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5},\"Name\":\"CountNonNull(ouro.id_pncp)\"}],\"OrderBy\":[{\"Direction\":1,\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"publicado_em\"}}}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'Evolu\\u00e7\\u00e3o das Publica\\u00e7\\u00f5es'\"}}}}}]}}}",
-  "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"publicado_em\"},\"Name\":\"ouro.publicado_em\"},{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5},\"Name\":\"CountNonNull(ouro.id_pncp)\"}],\"OrderBy\":[{\"Direction\":1,\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"publicado_em\"}}}]}",
-  "dataTransforms": "{\"selects\":[{\"queryName\":\"ouro.publicado_em\",\"displayName\":\"publicado_em\",\"roles\":{\"Category\":0}},{\"queryName\":\"CountNonNull(ouro.id_pncp)\",\"displayName\":\"Contagem de id_pncp\",\"roles\":{\"Y\":0}}],\"dataReductionAlgorithm\":{\"sample\":{\"count\":1000}},\"version\":2}",
-  "filters": "[]"
+  "position": {
+    "x": 20,
+    "y": 420,
+    "z": 6,
+    "width": 820,
+    "height": 280,
+    "tabOrder": 5
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "layout": {
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "width": 820,
+        "height": 280
+      },
+      "displayState": {
+        "mode": 0
+      }
+    },
+    "projections": {
+      "Category": [
+        {
+          "queryRef": "ouro.publicado_em",
+          "active": false
+        }
+      ],
+      "Y": [
+        {
+          "queryRef": "CountNonNull(ouro.id_pncp)",
+          "active": false
+        }
+      ]
+    },
+    "prototypeQuery": {
+      "Version": 2,
+      "From": [
+        {
+          "Name": "o",
+          "Entity": "ouro",
+          "Type": 0
+        }
+      ],
+      "Select": [
+        {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Source": "o"
+              }
+            },
+            "Property": "publicado_em"
+          },
+          "Name": "ouro.publicado_em"
+        },
+        {
+          "Aggregation": {
+            "Expression": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Source": "o"
+                  }
+                },
+                "Property": "id_pncp"
+              }
+            },
+            "Function": 5
+          },
+          "Name": "CountNonNull(ouro.id_pncp)"
+        }
+      ],
+      "OrderBy": [
+        {
+          "Direction": 1,
+          "Expression": {
+            "Column": {
+              "Expression": {
+                "SourceRef": {
+                  "Source": "o"
+                }
+              },
+              "Property": "publicado_em"
+            }
+          }
+        }
+      ]
+    },
+    "vcObjects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Evolução das Publicações'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "query": {
+      "Version": 2,
+      "From": [
+        {
+          "Name": "o",
+          "Entity": "ouro",
+          "Type": 0
+        }
+      ],
+      "Select": [
+        {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Source": "o"
+              }
+            },
+            "Property": "publicado_em"
+          },
+          "Name": "ouro.publicado_em"
+        },
+        {
+          "Aggregation": {
+            "Expression": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Source": "o"
+                  }
+                },
+                "Property": "id_pncp"
+              }
+            },
+            "Function": 5
+          },
+          "Name": "CountNonNull(ouro.id_pncp)"
+        }
+      ],
+      "OrderBy": [
+        {
+          "Direction": 1,
+          "Expression": {
+            "Column": {
+              "Expression": {
+                "SourceRef": {
+                  "Source": "o"
+                }
+              },
+              "Property": "publicado_em"
+            }
+          }
+        }
+      ]
+    },
+    "dataTransforms": {
+      "selects": [
+        {
+          "queryName": "ouro.publicado_em",
+          "displayName": "publicado_em",
+          "roles": {
+            "Category": 0
+          }
+        },
+        {
+          "queryName": "CountNonNull(ouro.id_pncp)",
+          "displayName": "Contagem de id_pncp",
+          "roles": {
+            "Y": 0
+          }
+        }
+      ],
+      "dataReductionAlgorithm": {
+        "sample": {
+          "count": 1000
+        }
+      },
+      "version": 2
+    }
+  },
+  "filterConfig": {
+    "filters": []
+  }
 }

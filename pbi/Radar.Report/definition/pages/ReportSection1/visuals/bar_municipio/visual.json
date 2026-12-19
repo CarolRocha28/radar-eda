@@ -1,8 +1,201 @@
 {
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "bar_municipio",
-  "position": {"x": 860, "y": 530, "z": 11, "width": 400, "height": 170, "tabOrder": 10},
-  "config": "{\"name\":\"bar_municipio\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":400,\"height\":170},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"clusteredBarChart\",\"projections\":{\"Category\":[{\"queryRef\":\"ouro.municipio\",\"active\":false}],\"Y\":[{\"queryRef\":\"CountNonNull(ouro.id_pncp)\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"municipio\"},\"Name\":\"ouro.municipio\"},{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5},\"Name\":\"CountNonNull(ouro.id_pncp)\"}],\"OrderBy\":[{\"Direction\":2,\"Expression\":{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5}}}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'Top 10 Munic\\u00edpios'\"}}}}}]}}}",
-  "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"municipio\"},\"Name\":\"ouro.municipio\"},{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5},\"Name\":\"CountNonNull(ouro.id_pncp)\"}],\"OrderBy\":[{\"Direction\":2,\"Expression\":{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5}}}]}",
-  "dataTransforms": "{\"selects\":[{\"queryName\":\"ouro.municipio\",\"displayName\":\"municipio\",\"roles\":{\"Category\":0}},{\"queryName\":\"CountNonNull(ouro.id_pncp)\",\"displayName\":\"Contagem de id_pncp\",\"roles\":{\"Y\":0}}],\"dataReductionAlgorithm\":{\"top\":{\"count\":10}},\"version\":2}",
-  "filters": "[]"
+  "position": {
+    "x": 860,
+    "y": 530,
+    "z": 11,
+    "width": 400,
+    "height": 170,
+    "tabOrder": 10
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "layout": {
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "width": 400,
+        "height": 170
+      },
+      "displayState": {
+        "mode": 0
+      }
+    },
+    "projections": {
+      "Category": [
+        {
+          "queryRef": "ouro.municipio",
+          "active": false
+        }
+      ],
+      "Y": [
+        {
+          "queryRef": "CountNonNull(ouro.id_pncp)",
+          "active": false
+        }
+      ]
+    },
+    "prototypeQuery": {
+      "Version": 2,
+      "From": [
+        {
+          "Name": "o",
+          "Entity": "ouro",
+          "Type": 0
+        }
+      ],
+      "Select": [
+        {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Source": "o"
+              }
+            },
+            "Property": "municipio"
+          },
+          "Name": "ouro.municipio"
+        },
+        {
+          "Aggregation": {
+            "Expression": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Source": "o"
+                  }
+                },
+                "Property": "id_pncp"
+              }
+            },
+            "Function": 5
+          },
+          "Name": "CountNonNull(ouro.id_pncp)"
+        }
+      ],
+      "OrderBy": [
+        {
+          "Direction": 2,
+          "Expression": {
+            "Aggregation": {
+              "Expression": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Source": "o"
+                    }
+                  },
+                  "Property": "id_pncp"
+                }
+              },
+              "Function": 5
+            }
+          }
+        }
+      ]
+    },
+    "vcObjects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Top 10 Municípios'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "query": {
+      "Version": 2,
+      "From": [
+        {
+          "Name": "o",
+          "Entity": "ouro",
+          "Type": 0
+        }
+      ],
+      "Select": [
+        {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Source": "o"
+              }
+            },
+            "Property": "municipio"
+          },
+          "Name": "ouro.municipio"
+        },
+        {
+          "Aggregation": {
+            "Expression": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Source": "o"
+                  }
+                },
+                "Property": "id_pncp"
+              }
+            },
+            "Function": 5
+          },
+          "Name": "CountNonNull(ouro.id_pncp)"
+        }
+      ],
+      "OrderBy": [
+        {
+          "Direction": 2,
+          "Expression": {
+            "Aggregation": {
+              "Expression": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Source": "o"
+                    }
+                  },
+                  "Property": "id_pncp"
+                }
+              },
+              "Function": 5
+            }
+          }
+        }
+      ]
+    },
+    "dataTransforms": {
+      "selects": [
+        {
+          "queryName": "ouro.municipio",
+          "displayName": "municipio",
+          "roles": {
+            "Category": 0
+          }
+        },
+        {
+          "queryName": "CountNonNull(ouro.id_pncp)",
+          "displayName": "Contagem de id_pncp",
+          "roles": {
+            "Y": 0
+          }
+        }
+      ],
+      "dataReductionAlgorithm": {
+        "top": {
+          "count": 10
+        }
+      },
+      "version": 2
+    }
+  },
+  "filterConfig": {
+    "filters": []
+  }
 }

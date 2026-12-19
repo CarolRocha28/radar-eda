@@ -1,8 +1,131 @@
 {
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
   "name": "slicer_area",
-  "position": {"x": 860, "y": 20, "z": 7, "width": 200, "height": 160, "tabOrder": 6},
-  "config": "{\"name\":\"slicer_area\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":200,\"height\":160},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"slicer\",\"projections\":{\"Values\":[{\"queryRef\":\"ouro.area\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"area\"},\"Name\":\"ouro.area\"}]},\"objects\":{\"data\":[{\"properties\":{\"mode\":{\"expr\":{\"Literal\":{\"Value\":\"'List'\"}}}}}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'\\u00c1rea'\"}}}}}]}}}",
-  "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"area\"},\"Name\":\"ouro.area\"}]}",
-  "dataTransforms": "{\"selects\":[{\"queryName\":\"ouro.area\",\"displayName\":\"area\",\"roles\":{\"Values\":0}}],\"dataReductionAlgorithm\":{\"top\":{\"count\":1000}},\"version\":2}",
-  "filters": "[]"
+  "position": {
+    "x": 860,
+    "y": 20,
+    "z": 7,
+    "width": 200,
+    "height": 160,
+    "tabOrder": 6
+  },
+  "visual": {
+    "visualType": "slicer",
+    "layout": {
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "width": 200,
+        "height": 160
+      },
+      "displayState": {
+        "mode": 0
+      }
+    },
+    "projections": {
+      "Values": [
+        {
+          "queryRef": "ouro.area",
+          "active": false
+        }
+      ]
+    },
+    "prototypeQuery": {
+      "Version": 2,
+      "From": [
+        {
+          "Name": "o",
+          "Entity": "ouro",
+          "Type": 0
+        }
+      ],
+      "Select": [
+        {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Source": "o"
+              }
+            },
+            "Property": "area"
+          },
+          "Name": "ouro.area"
+        }
+      ]
+    },
+    "vcObjects": {
+      "title": [
+        {
+          "properties": {
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Área'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "objects": {
+      "data": [
+        {
+          "properties": {
+            "mode": {
+              "expr": {
+                "Literal": {
+                  "Value": "'List'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "query": {
+      "Version": 2,
+      "From": [
+        {
+          "Name": "o",
+          "Entity": "ouro",
+          "Type": 0
+        }
+      ],
+      "Select": [
+        {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Source": "o"
+              }
+            },
+            "Property": "area"
+          },
+          "Name": "ouro.area"
+        }
+      ]
+    },
+    "dataTransforms": {
+      "selects": [
+        {
+          "queryName": "ouro.area",
+          "displayName": "area",
+          "roles": {
+            "Values": 0
+          }
+        }
+      ],
+      "dataReductionAlgorithm": {
+        "top": {
+          "count": 1000
+        }
+      },
+      "version": 2
+    }
+  },
+  "filterConfig": {
+    "filters": []
+  }
 }
