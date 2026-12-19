@@ -1,0 +1,152 @@
+{
+  "id": 0,
+  "resourcePackages": [],
+  "config": "{\"version\":\"5.49\",\"themeTag\":\"default\"}",
+  "sections": [
+    {
+      "id": "ReportSection1",
+      "type": "ReportSection",
+      "displayName": "Visão Geral",
+      "filters": "[]",
+      "ordinal": 0,
+      "config": "{\"version\":\"5.49\",\"themeTag\":\"default\"}",
+      "height": 720,
+      "width": 1280,
+      "visualContainers": [
+        {
+          "x": 20,
+          "y": 20,
+          "z": 1,
+          "width": 220,
+          "height": 100,
+          "config": "{\"name\":\"card_total_editais\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":220,\"height\":100},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"card\",\"projections\":{\"Values\":[{\"queryRef\":\"CountNonNull(ouro.id_pncp)\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5},\"Name\":\"CountNonNull(ouro.id_pncp)\"}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'Total de Editais'\"}}}}}]}}}",
+          "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5},\"Name\":\"CountNonNull(ouro.id_pncp)\"}]}",
+          "dataTransforms": "{\"selects\":[{\"queryName\":\"CountNonNull(ouro.id_pncp)\",\"displayName\":\"Contagem de id_pncp\",\"roles\":{\"Values\":0}}],\"dataReductionAlgorithm\":{\"top\":{}},\"version\":2}",
+          "filters": "[]"
+        },
+        {
+          "x": 260,
+          "y": 20,
+          "z": 2,
+          "width": 260,
+          "height": 100,
+          "config": "{\"name\":\"card_valor_estimado\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":260,\"height\":100},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"card\",\"projections\":{\"Values\":[{\"queryRef\":\"Sum(ouro.valor_estimado)\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"valor_estimado\"}},\"Function\":0},\"Name\":\"Sum(ouro.valor_estimado)\"}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'Valor Estimado Total'\"}}}}}]}}}",
+          "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"valor_estimado\"}},\"Function\":0},\"Name\":\"Sum(ouro.valor_estimado)\"}]}",
+          "dataTransforms": "{\"selects\":[{\"queryName\":\"Sum(ouro.valor_estimado)\",\"displayName\":\"Soma de valor_estimado\",\"roles\":{\"Values\":0}}],\"dataReductionAlgorithm\":{\"top\":{}},\"version\":2}",
+          "filters": "[]"
+        },
+        {
+          "x": 20,
+          "y": 140,
+          "z": 3,
+          "width": 400,
+          "height": 260,
+          "config": "{\"name\":\"bar_area\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":400,\"height\":260},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"clusteredBarChart\",\"projections\":{\"Category\":[{\"queryRef\":\"ouro.area\",\"active\":false}],\"Y\":[{\"queryRef\":\"CountNonNull(ouro.id_pncp)\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"area\"},\"Name\":\"ouro.area\"},{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5},\"Name\":\"CountNonNull(ouro.id_pncp)\"}],\"OrderBy\":[{\"Direction\":2,\"Expression\":{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5}}}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'Editais por Área'\"}}}}}]}}}",
+          "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"area\"},\"Name\":\"ouro.area\"},{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5},\"Name\":\"CountNonNull(ouro.id_pncp)\"}],\"OrderBy\":[{\"Direction\":2,\"Expression\":{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5}}}]}",
+          "dataTransforms": "{\"selects\":[{\"queryName\":\"ouro.area\",\"displayName\":\"area\",\"roles\":{\"Category\":0}},{\"queryName\":\"CountNonNull(ouro.id_pncp)\",\"displayName\":\"Contagem de id_pncp\",\"roles\":{\"Y\":0}}],\"dataReductionAlgorithm\":{\"top\":{\"count\":1000}},\"version\":2}",
+          "filters": "[]"
+        },
+        {
+          "x": 440,
+          "y": 140,
+          "z": 4,
+          "width": 400,
+          "height": 260,
+          "config": "{\"name\":\"bar_modalidade\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":400,\"height\":260},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"clusteredBarChart\",\"projections\":{\"Category\":[{\"queryRef\":\"ouro.modalidade\",\"active\":false}],\"Y\":[{\"queryRef\":\"CountNonNull(ouro.id_pncp)\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"modalidade\"},\"Name\":\"ouro.modalidade\"},{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5},\"Name\":\"CountNonNull(ouro.id_pncp)\"}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'Editais por Modalidade'\"}}}}}]}}}",
+          "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"modalidade\"},\"Name\":\"ouro.modalidade\"},{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5},\"Name\":\"CountNonNull(ouro.id_pncp)\"}]}",
+          "dataTransforms": "{\"selects\":[{\"queryName\":\"ouro.modalidade\",\"displayName\":\"modalidade\",\"roles\":{\"Category\":0}},{\"queryName\":\"CountNonNull(ouro.id_pncp)\",\"displayName\":\"Contagem de id_pncp\",\"roles\":{\"Y\":0}}],\"dataReductionAlgorithm\":{\"top\":{\"count\":1000}},\"version\":2}",
+          "filters": "[]"
+        },
+        {
+          "x": 20,
+          "y": 420,
+          "z": 5,
+          "width": 820,
+          "height": 280,
+          "config": "{\"name\":\"line_publicacoes\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":820,\"height\":280},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"lineChart\",\"projections\":{\"Category\":[{\"queryRef\":\"ouro.publicado_em\",\"active\":false}],\"Y\":[{\"queryRef\":\"CountNonNull(ouro.id_pncp)\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"publicado_em\"},\"Name\":\"ouro.publicado_em\"},{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5},\"Name\":\"CountNonNull(ouro.id_pncp)\"}],\"OrderBy\":[{\"Direction\":1,\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"publicado_em\"}}}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'Evolução das Publicações'\"}}}}}]}}}",
+          "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"publicado_em\"},\"Name\":\"ouro.publicado_em\"},{\"Aggregation\":{\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"}},\"Function\":5},\"Name\":\"CountNonNull(ouro.id_pncp)\"}],\"OrderBy\":[{\"Direction\":1,\"Expression\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"publicado_em\"}}}]}",
+          "dataTransforms": "{\"selects\":[{\"queryName\":\"ouro.publicado_em\",\"displayName\":\"publicado_em\",\"roles\":{\"Category\":0}},{\"queryName\":\"CountNonNull(ouro.id_pncp)\",\"displayName\":\"Contagem de id_pncp\",\"roles\":{\"Y\":0}}],\"dataReductionAlgorithm\":{\"sample\":{\"count\":1000}},\"version\":2}",
+          "filters": "[]"
+        },
+        {
+          "x": 860,
+          "y": 20,
+          "z": 6,
+          "width": 200,
+          "height": 160,
+          "config": "{\"name\":\"slicer_area\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":200,\"height\":160},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"slicer\",\"projections\":{\"Values\":[{\"queryRef\":\"ouro.area\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"area\"},\"Name\":\"ouro.area\"}]},\"objects\":{\"data\":[{\"properties\":{\"mode\":{\"expr\":{\"Literal\":{\"Value\":\"'List'\"}}}}}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'Área'\"}}}}}]}}}",
+          "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"area\"},\"Name\":\"ouro.area\"}]}",
+          "dataTransforms": "{\"selects\":[{\"queryName\":\"ouro.area\",\"displayName\":\"area\",\"roles\":{\"Values\":0}}],\"dataReductionAlgorithm\":{\"top\":{\"count\":1000}},\"version\":2}",
+          "filters": "[]"
+        },
+        {
+          "x": 1080,
+          "y": 20,
+          "z": 7,
+          "width": 180,
+          "height": 160,
+          "config": "{\"name\":\"slicer_uf\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":180,\"height\":160},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"slicer\",\"projections\":{\"Values\":[{\"queryRef\":\"ouro.uf\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"uf\"},\"Name\":\"ouro.uf\"}]},\"objects\":{\"data\":[{\"properties\":{\"mode\":{\"expr\":{\"Literal\":{\"Value\":\"'List'\"}}}}}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'UF'\"}}}}}]}}}",
+          "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"uf\"},\"Name\":\"ouro.uf\"}]}",
+          "dataTransforms": "{\"selects\":[{\"queryName\":\"ouro.uf\",\"displayName\":\"uf\",\"roles\":{\"Values\":0}}],\"dataReductionAlgorithm\":{\"top\":{\"count\":1000}},\"version\":2}",
+          "filters": "[]"
+        },
+        {
+          "x": 860,
+          "y": 200,
+          "z": 8,
+          "width": 400,
+          "height": 160,
+          "config": "{\"name\":\"slicer_municipio\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":400,\"height\":160},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"slicer\",\"projections\":{\"Values\":[{\"queryRef\":\"ouro.municipio\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"municipio\"},\"Name\":\"ouro.municipio\"}]},\"objects\":{\"data\":[{\"properties\":{\"mode\":{\"expr\":{\"Literal\":{\"Value\":\"'List'\"}}}}}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'Município'\"}}}}}]}}}",
+          "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"municipio\"},\"Name\":\"ouro.municipio\"}]}",
+          "dataTransforms": "{\"selects\":[{\"queryName\":\"ouro.municipio\",\"displayName\":\"municipio\",\"roles\":{\"Values\":0}}],\"dataReductionAlgorithm\":{\"top\":{\"count\":1000}},\"version\":2}",
+          "filters": "[]"
+        },
+        {
+          "x": 860,
+          "y": 380,
+          "z": 9,
+          "width": 400,
+          "height": 140,
+          "config": "{\"name\":\"slicer_periodo\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":400,\"height\":140},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"slicer\",\"projections\":{\"Values\":[{\"queryRef\":\"ouro.publicado_em\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"publicado_em\"},\"Name\":\"ouro.publicado_em\"}]},\"objects\":{\"data\":[{\"properties\":{\"mode\":{\"expr\":{\"Literal\":{\"Value\":\"'Between'\"}}}}}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'Período'\"}}}}}]}}}",
+          "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"publicado_em\"},\"Name\":\"ouro.publicado_em\"}]}",
+          "dataTransforms": "{\"selects\":[{\"queryName\":\"ouro.publicado_em\",\"displayName\":\"publicado_em\",\"roles\":{\"Values\":0}}],\"dataReductionAlgorithm\":{\"top\":{\"count\":1000}},\"version\":2}",
+          "filters": "[]"
+        }
+      ]
+    },
+    {
+      "id": "ReportSection2",
+      "type": "ReportSection",
+      "displayName": "Editais",
+      "filters": "[]",
+      "ordinal": 1,
+      "config": "{\"version\":\"5.49\",\"themeTag\":\"default\"}",
+      "height": 720,
+      "width": 1280,
+      "visualContainers": [
+        {
+          "x": 20,
+          "y": 20,
+          "z": 1,
+          "width": 1240,
+          "height": 620,
+          "config": "{\"name\":\"table_editais\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":1240,\"height\":620},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"tableEx\",\"projections\":{\"Values\":[{\"queryRef\":\"ouro.id_pncp\",\"active\":false},{\"queryRef\":\"ouro.objeto\",\"active\":false},{\"queryRef\":\"ouro.orgao\",\"active\":false},{\"queryRef\":\"ouro.municipio\",\"active\":false},{\"queryRef\":\"ouro.area\",\"active\":false},{\"queryRef\":\"ouro.valor_estimado\",\"active\":false},{\"queryRef\":\"ouro.encerra_em\",\"active\":false},{\"queryRef\":\"ouro.dias_para_encerrar\",\"active\":false},{\"queryRef\":\"ouro.link\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"},\"Name\":\"ouro.id_pncp\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"objeto\"},\"Name\":\"ouro.objeto\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"orgao\"},\"Name\":\"ouro.orgao\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"municipio\"},\"Name\":\"ouro.municipio\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"area\"},\"Name\":\"ouro.area\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"valor_estimado\"},\"Name\":\"ouro.valor_estimado\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"encerra_em\"},\"Name\":\"ouro.encerra_em\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"dias_para_encerrar\"},\"Name\":\"ouro.dias_para_encerrar\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"link\"},\"Name\":\"ouro.link\"}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'Editais'\"}}}}}]}}}",
+          "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"id_pncp\"},\"Name\":\"ouro.id_pncp\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"objeto\"},\"Name\":\"ouro.objeto\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"orgao\"},\"Name\":\"ouro.orgao\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"municipio\"},\"Name\":\"ouro.municipio\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"area\"},\"Name\":\"ouro.area\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"valor_estimado\"},\"Name\":\"ouro.valor_estimado\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"encerra_em\"},\"Name\":\"ouro.encerra_em\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"dias_para_encerrar\"},\"Name\":\"ouro.dias_para_encerrar\"},{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"link\"},\"Name\":\"ouro.link\"}]}",
+          "dataTransforms": "{\"selects\":[{\"queryName\":\"ouro.id_pncp\",\"displayName\":\"id_pncp\",\"roles\":{\"Values\":0}},{\"queryName\":\"ouro.objeto\",\"displayName\":\"objeto\",\"roles\":{\"Values\":1}},{\"queryName\":\"ouro.orgao\",\"displayName\":\"orgao\",\"roles\":{\"Values\":2}},{\"queryName\":\"ouro.municipio\",\"displayName\":\"municipio\",\"roles\":{\"Values\":3}},{\"queryName\":\"ouro.area\",\"displayName\":\"area\",\"roles\":{\"Values\":4}},{\"queryName\":\"ouro.valor_estimado\",\"displayName\":\"valor_estimado\",\"roles\":{\"Values\":5}},{\"queryName\":\"ouro.encerra_em\",\"displayName\":\"encerra_em\",\"roles\":{\"Values\":6}},{\"queryName\":\"ouro.dias_para_encerrar\",\"displayName\":\"dias_para_encerrar\",\"roles\":{\"Values\":7}},{\"queryName\":\"ouro.link\",\"displayName\":\"link\",\"roles\":{\"Values\":8}}],\"dataReductionAlgorithm\":{\"window\":{\"count\":500}},\"version\":2}",
+          "filters": "[]"
+        },
+        {
+          "x": 20,
+          "y": 650,
+          "z": 2,
+          "width": 1240,
+          "height": 60,
+          "config": "{\"name\":\"slicer_dias\",\"layouts\":[{\"id\":0,\"position\":{\"x\":0,\"y\":0,\"z\":0,\"width\":1240,\"height\":60},\"displayState\":{\"mode\":0}}],\"singleVisual\":{\"visualType\":\"slicer\",\"projections\":{\"Values\":[{\"queryRef\":\"ouro.dias_para_encerrar\",\"active\":false}]},\"prototypeQuery\":{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"dias_para_encerrar\"},\"Name\":\"ouro.dias_para_encerrar\"}],\"Where\":[{\"Condition\":{\"Comparison\":{\"ComparisonKind\":2,\"Left\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"dias_para_encerrar\"}},\"Right\":{\"Literal\":{\"Value\":\"0L\"}}}}}]},\"objects\":{\"data\":[{\"properties\":{\"mode\":{\"expr\":{\"Literal\":{\"Value\":\"'Between'\"}}}}}]},\"vcObjects\":{\"title\":[{\"properties\":{\"text\":{\"expr\":{\"Literal\":{\"Value\":\"'Dias para Encerrar'\"}}}}}]}}}",
+          "query": "{\"Version\":2,\"From\":[{\"Name\":\"o\",\"Entity\":\"ouro\",\"Type\":0}],\"Select\":[{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"dias_para_encerrar\"},\"Name\":\"ouro.dias_para_encerrar\"}],\"Where\":[{\"Condition\":{\"Comparison\":{\"ComparisonKind\":2,\"Left\":{\"Column\":{\"Expression\":{\"SourceRef\":{\"Source\":\"o\"}},\"Property\":\"dias_para_encerrar\"}},\"Right\":{\"Literal\":{\"Value\":\"0L\"}}}}}]}",
+          "dataTransforms": "{\"selects\":[{\"queryName\":\"ouro.dias_para_encerrar\",\"displayName\":\"dias_para_encerrar\",\"roles\":{\"Values\":0}}],\"dataReductionAlgorithm\":{\"top\":{\"count\":1000}},\"version\":2}",
+          "filters": "[]"
+        }
+      ]
+    }
+  ]
+}

@@ -10,7 +10,7 @@ table ouro
 			    Pasta = "C:\Users\carol\orca\projects\Home",
 			    Fonte = Csv.Document(
 			        File.Contents(Pasta & "\dados\ouro.csv"),
-			        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.None]
+			        [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
 			    ),
 			    Cabecalho = Table.PromoteHeaders(Fonte, [PromoteAllScalars = true]),
 			    Tipado = Table.TransformColumnTypes(Cabecalho, {

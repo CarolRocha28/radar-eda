@@ -3,19 +3,16 @@
 import argparse
 import json
 import os
+import ssl
 import subprocess
 import sys
 import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-import urllib3
-
 import duckdb
 import requests
-
-# O PNCP usa certificado que não cobre o hostname raiz; verificação SSL desativada.
-urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+from requests.adapters import HTTPAdapter
 
 PASTA = Path(__file__).resolve().parent
 BANCO = PASTA / "radar.duckdb"
@@ -25,11 +22,45 @@ PIPELINE = PASTA / "pipeline.py"
 
 UA = "RadarLicitacoes/1.0"
 TIMEOUT = 60
-MAX_PAGINAS = 300
+MAX_PAGINAS = 300   # por execução inteira, contando tentativas de todas as modalidades
 MAX_DIAS = 7
 MAX_BUSCAS_HORA = 3
 ENDPOINT = "https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao"
 
+
+class _AdaptadorPNCP(HTTPAdapter):
+    """Mantém verificação da cadeia de CA mas dispensa validação de hostname.
+
+    O servidor do PNCP apresenta certificado para 'www.pncp.gov.br' enquanto
+    a API fica em 'pncp.gov.br' — erro de configuração do servidor, não do cliente.
+    assert_hostname=False instrui o urllib3 a aceitar o hostname;
+    verify_mode permanece CERT_REQUIRED para que a CA ainda seja verificada.
+    """
+    def init_poolmanager(self, *args, **kwargs):
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False          # ssl module
+        kwargs["ssl_context"] = ctx
+        kwargs["assert_hostname"] = False   # urllib3
+        super().init_poolmanager(*args, **kwargs)
+
+    def proxy_manager_for(self, proxy, **proxy_kwargs):
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        proxy_kwargs["ssl_context"] = ctx
+        proxy_kwargs["assert_hostname"] = False
+        return super().proxy_manager_for(proxy, **proxy_kwargs)
+
+
+def _nova_sessao():
+    s = requests.Session()
+    s.headers["User-Agent"] = UA
+    s.mount("https://", _AdaptadorPNCP())
+    return s
+
+
+# ---------------------------------------------------------------------------
+# buscas.txt e coleta.lock
+# ---------------------------------------------------------------------------
 
 def buscas_recentes():
     """Conta quantas buscas ocorreram na última hora em buscas.txt."""
@@ -67,13 +98,22 @@ def checar_trava():
 
 
 def criar_trava():
-    LOCK.write_text(datetime.now().isoformat(), encoding="utf-8")
+    """Cria coleta.lock atomicamente. Levanta FileExistsError se já existir."""
+    fd = os.open(str(LOCK), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    try:
+        os.write(fd, datetime.now().isoformat().encode("utf-8"))
+    finally:
+        os.close(fd)
 
 
 def apagar_trava():
     if LOCK.exists():
         LOCK.unlink()
 
+
+# ---------------------------------------------------------------------------
+# banco
+# ---------------------------------------------------------------------------
 
 def criar_bronze(con):
     con.execute("""
@@ -85,6 +125,39 @@ def criar_bronze(con):
         )
     """)
 
+
+def salvar_lote(registros, uf, agora):
+    """Grava um lote de registros na bronze. Retorna (novos, atualizados, sem_id)."""
+    novos = atualizados = sem_id = 0
+    with duckdb.connect(str(BANCO)) as con:
+        criar_bronze(con)
+        for reg in registros:
+            id_pncp = reg.get("numeroControlePNCP")
+            if not id_pncp:
+                sem_id += 1
+                continue
+            json_str = json.dumps(reg, ensure_ascii=False)
+            existe = con.execute(
+                "SELECT 1 FROM bronze WHERE id_pncp = ?", [id_pncp]
+            ).fetchone()
+            if existe:
+                con.execute(
+                    "UPDATE bronze SET json = ?, uf_busca = ?, coletado_em = ? WHERE id_pncp = ?",
+                    [json_str, uf, agora, id_pncp]
+                )
+                atualizados += 1
+            else:
+                con.execute(
+                    "INSERT INTO bronze VALUES (?, ?, ?, ?)",
+                    [id_pncp, json_str, uf, agora]
+                )
+                novos += 1
+    return novos, atualizados, sem_id
+
+
+# ---------------------------------------------------------------------------
+# coleta de páginas
+# ---------------------------------------------------------------------------
 
 def buscar_pagina(sessao, modalidade, uf, data_ini, data_fim, pagina):
     """Busca uma página. Retorna (registros, total_paginas). Levanta em falha definitiva."""
@@ -100,7 +173,7 @@ def buscar_pagina(sessao, modalidade, uf, data_ini, data_fim, pagina):
     tentativa = 0
     while True:
         try:
-            resp = sessao.get(ENDPOINT, params=params, timeout=TIMEOUT, verify=False)
+            resp = sessao.get(ENDPOINT, params=params, timeout=TIMEOUT)
             if resp.status_code == 204:
                 return [], 0
             if resp.status_code == 429:
@@ -115,7 +188,7 @@ def buscar_pagina(sessao, modalidade, uf, data_ini, data_fim, pagina):
                         secs = 55
                 print(f"  429 – aguardando {secs}s...")
                 time.sleep(secs)
-                continue  # 429 não consume tentativa de erro
+                continue  # 429 não consume tentativa de erro normal
             resp.raise_for_status()
             dados = resp.json()
             if not dados or not dados.get("data"):
@@ -130,77 +203,131 @@ def buscar_pagina(sessao, modalidade, uf, data_ini, data_fim, pagina):
             tentativa += 1
 
 
-def coletar_modalidade(sessao, modalidade, uf, data_ini, data_fim, apenas_estimar=False):
-    """Percorre todas as páginas de uma modalidade. Retorna lista de registros."""
-    registros = []
-    pagina = 1
-    total_paginas = None
-    paginas_tentadas = 0
+# ---------------------------------------------------------------------------
+# modos de operação
+# ---------------------------------------------------------------------------
 
-    while True:
-        if paginas_tentadas >= MAX_PAGINAS:
-            print(f"  Limite de {MAX_PAGINAS} páginas atingido.")
-            break
+def modo_estimativa(sessao, uf, data_ini, data_fim, modalidades):
+    """Lê só a primeira página de cada modalidade e exibe estimativa. Nada é gravado."""
+    total_pags = 0
+    for mod in modalidades:
+        _, tp = buscar_pagina(sessao, mod, uf, data_ini, data_fim, 1)
+        tp = tp or 0
+        mins = max(1, tp // 7)
+        print(f"  Modalidade {mod}: ~{tp} pag., ~{mins} min.")
+        total_pags += tp
+    total_mins = max(1, total_pags // 7)
+    print(f"  Total: ~{total_pags} pag., ~{total_mins} min. estimados.")
 
-        dados, tp = buscar_pagina(sessao, modalidade, uf, data_ini, data_fim, pagina)
-        paginas_tentadas += 1
 
-        if total_paginas is None:
-            total_paginas = tp
+def modo_coleta(sessao, uf, data_ini, data_fim, modalidades):
+    """Coleta todos os registros progressivamente e os grava na bronze.
 
-        if apenas_estimar:
-            mins = max(1, (tp or 1) // 7)
-            print(f"  Modalidade {modalidade}: ~{tp} página(s) estimada(s), ~{mins} min.")
-            break
+    Retorna (vieram, novos, atualizados, sem_id, saiu_com_erro).
+    A trava deve ter sido criada antes de chamar esta função.
+    O limite de 300 páginas é global (todas as modalidades somadas).
+    O intervalo de 1 segundo vale entre TODAS as requisições, inclusive ao mudar modalidade.
+    """
+    agora = datetime.now()
+    paginas_tentadas = 0  # contador global por execução
+    vieram = novos_total = atualizados_total = sem_id_total = 0
+    saiu_com_erro = False
+    primeira_req = True
 
-        registros.extend(dados)
+    for mod in modalidades:
+        print(f"Modalidade {mod}...")
+        pagina = 1
+        total_paginas = None
 
-        if not dados or pagina >= (total_paginas or 1):
-            break
+        while True:
+            if paginas_tentadas >= MAX_PAGINAS:
+                print(f"Limite de {MAX_PAGINAS} paginas por execucao atingido.")
+                return vieram, novos_total, atualizados_total, sem_id_total, saiu_com_erro
 
-        pagina += 1
-        time.sleep(1)
+            # Intervalo de 1s entre TODAS as requisições (inclusive mudança de modalidade)
+            if not primeira_req:
+                time.sleep(1)
+            primeira_req = False
 
-    return registros
+            try:
+                dados, tp = buscar_pagina(sessao, mod, uf, data_ini, data_fim, pagina)
+            except Exception as exc:
+                print(f"  Erro definitivo na pagina {pagina}: {exc}")
+                saiu_com_erro = True
+                paginas_tentadas += 1
+                break  # passa para próxima modalidade (mantém o que foi gravado)
 
+            paginas_tentadas += 1
+
+            if total_paginas is None:
+                total_paginas = tp
+
+            if dados:
+                vieram += len(dados)
+                n, a, s = salvar_lote(dados, uf, agora)
+                novos_total += n
+                atualizados_total += a
+                sem_id_total += s
+
+            if not dados or pagina >= (total_paginas or 1):
+                print(f"  {vieram} reg. acumulados ate aqui.")
+                break
+
+            pagina += 1
+
+    return vieram, novos_total, atualizados_total, sem_id_total, saiu_com_erro
+
+
+# ---------------------------------------------------------------------------
+# main
+# ---------------------------------------------------------------------------
 
 def main():
     parser = argparse.ArgumentParser(description="Coleta editais do PNCP para o banco bronze.")
     parser.add_argument("--uf", required=True, help="Sigla da UF (ex: MG)")
     parser.add_argument("--dias", type=int, default=7,
-                        help="Período em dias (máx 7 sem --diaria; padrão: 7)")
+                        help="Periodo em dias (max 7 sem --diaria; padrao: 7)")
     parser.add_argument("--modalidades", default="6,8,4",
-                        help="Modalidades separadas por vírgula (padrão: 6,8,4)")
+                        help="Modalidades separadas por virgula (padrao: 6,8,4)")
     parser.add_argument("--estimar", action="store_true",
-                        help="Estima sem coletar: lê apenas a primeira página de cada modalidade")
+                        help="Estima sem coletar: le apenas a primeira pagina de cada modalidade")
     parser.add_argument("--diaria", action="store_true",
-                        help="Coleta diária automatizada (remove limites de dias e buscas)")
+                        help="Coleta diaria automatizada (remove limites de dias e buscas)")
     args = parser.parse_args()
 
-    modalidades = [int(m.strip()) for m in args.modalidades.split(",")]
-
-    # --- Estimativa: não registra busca, não usa lock ---
-    if args.estimar:
-        hoje = date.today()
-        data_fim = hoje.strftime("%Y%m%d")
-        data_ini = (hoje - timedelta(days=args.dias - 1)).strftime("%Y%m%d")
-        print(f"Estimativa: UF={args.uf.upper()}, período {data_ini}–{data_fim}, "
-              f"modalidades {modalidades}")
-        sessao = requests.Session()
-        sessao.headers["User-Agent"] = UA
-        for mod in modalidades:
-            coletar_modalidade(sessao, mod, args.uf.upper(), data_ini, data_fim,
-                               apenas_estimar=True)
-        return
-
-    # --- Validações antes de registrar busca ---
-    if not args.diaria and args.dias > MAX_DIAS:
-        print(f"Erro: --dias máximo é {MAX_DIAS}. Use --diaria para coletar mais.")
+    if not args.uf.isalpha() or len(args.uf) != 2:
+        print("Erro: --uf deve ter exatamente 2 letras (ex: MG, SP).")
         sys.exit(1)
 
-    # Busca barrada pela trava não conta no limite
+    if args.dias < 1:
+        print("Erro: --dias deve ser pelo menos 1.")
+        sys.exit(1)
+
+    try:
+        modalidades = [int(m.strip()) for m in args.modalidades.split(",")]
+    except ValueError:
+        print("Erro: --modalidades deve conter numeros inteiros separados por virgula.")
+        sys.exit(1)
+
+    uf = args.uf.upper()
+    hoje = date.today()
+    data_fim = hoje.strftime("%Y%m%d")
+    data_ini = (hoje - timedelta(days=args.dias - 1)).strftime("%Y%m%d")
+
+    # --- Estimativa: sem busca registrada, sem lock ---
+    if args.estimar:
+        print(f"Estimativa: UF={uf}, periodo {data_ini}-{data_fim}, modalidades {modalidades}")
+        modo_estimativa(_nova_sessao(), uf, data_ini, data_fim, modalidades)
+        return
+
+    # --- Validações (antes de registrar busca) ---
+    if not args.diaria and args.dias > MAX_DIAS:
+        print(f"Erro: --dias maximo e {MAX_DIAS}. Use --diaria para coletar mais.")
+        sys.exit(1)
+
+    # Busca barrada pela trava nao conta no limite
     if checar_trava():
-        print("Coleta já em andamento (coleta.lock). Saindo.")
+        print("Coleta ja em andamento (coleta.lock). Saindo.")
         sys.exit(0)
 
     if not args.diaria:
@@ -210,76 +337,36 @@ def main():
         # Registra antes das chamadas: busca que falha ainda conta
         registrar_busca()
 
-    criar_trava()
-    saiu_com_erro = False
-
     try:
-        hoje = date.today()
-        data_fim = hoje.strftime("%Y%m%d")
-        data_ini = (hoje - timedelta(days=args.dias - 1)).strftime("%Y%m%d")
-        uf = args.uf.upper()
-        print(f"Coletando: UF={uf}, período {data_ini}–{data_fim}, modalidades {modalidades}")
+        criar_trava()
+    except FileExistsError:
+        # Outra instancia criou o lock entre o checar_trava e o criar_trava
+        print("Coleta ja em andamento (coleta.lock criado por outra instancia). Saindo.")
+        sys.exit(0)
 
-        sessao = requests.Session()
-        sessao.headers["User-Agent"] = UA
+    saiu_com_erro = False
+    try:
+        print(f"Coletando: UF={uf}, periodo {data_ini}-{data_fim}, modalidades {modalidades}")
+        vieram, novos, atualizados, sem_id, saiu_com_erro = modo_coleta(
+            _nova_sessao(), uf, data_ini, data_fim, modalidades
+        )
 
-        todos = []
-        for mod in modalidades:
-            print(f"Modalidade {mod}...")
-            try:
-                regs = coletar_modalidade(sessao, mod, uf, data_ini, data_fim)
-                print(f"  {len(regs)} registro(s) recebido(s).")
-                todos.extend(regs)
-            except Exception as exc:
-                print(f"  Erro definitivo na modalidade {mod}: {exc}")
-                saiu_com_erro = True
-                break
-
-        # --- Gravação na bronze ---
-        agora = datetime.now()
-        novos = atualizados = sem_id = 0
-
-        con = duckdb.connect(str(BANCO))
-        try:
-            criar_bronze(con)
-            for reg in todos:
-                id_pncp = reg.get("numeroControlePNCP")
-                if not id_pncp:
-                    sem_id += 1
-                    continue
-                json_str = json.dumps(reg, ensure_ascii=False)
-                existe = con.execute(
-                    "SELECT 1 FROM bronze WHERE id_pncp = ?", [id_pncp]
-                ).fetchone()
-                if existe:
-                    con.execute(
-                        "UPDATE bronze SET json = ?, uf_busca = ?, coletado_em = ? "
-                        "WHERE id_pncp = ?",
-                        [json_str, uf, agora, id_pncp]
-                    )
-                    atualizados += 1
-                else:
-                    con.execute(
-                        "INSERT INTO bronze VALUES (?, ?, ?, ?)",
-                        [id_pncp, json_str, uf, agora]
-                    )
-                    novos += 1
-        finally:
-            con.close()
-
-        partes = [f"Vieram: {len(todos)}", f"Novos: {novos}", f"Atualizados: {atualizados}"]
+        partes = [f"Vieram: {vieram}", f"Novos: {novos}", f"Atualizados: {atualizados}"]
         if sem_id:
             partes.append(f"Sem id_pncp (ignorados): {sem_id}")
         print("\n" + " | ".join(partes))
 
-        # --- Chama pipeline ainda com a trava ---
+        # Chama pipeline ainda com a trava
         if PIPELINE.exists():
             print("Rodando pipeline.py...")
             env = os.environ.copy()
             env["RADAR_COLETA"] = "1"
-            subprocess.run([sys.executable, str(PIPELINE)], env=env)
+            resultado = subprocess.run([sys.executable, str(PIPELINE)], env=env)
+            if resultado.returncode != 0:
+                print(f"pipeline.py terminou com erro (codigo {resultado.returncode}).")
+                saiu_com_erro = True
         else:
-            print("pipeline.py não encontrado; pulando reconstrução das camadas.")
+            print("pipeline.py nao encontrado; pulando reconstrucao das camadas.")
 
     finally:
         apagar_trava()

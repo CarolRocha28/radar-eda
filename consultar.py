@@ -13,6 +13,14 @@ BANCO = PASTA / "radar.duckdb"
 LOCK = PASTA / "coleta.lock"
 MAX_LINHAS = 30
 
+# Funções do DuckDB que leem de arquivos externos — bloquear por segurança
+_FUNCS_ARQUIVO = frozenset([
+    "read_csv", "read_csv_auto", "scan_csv", "csv_scan",
+    "read_parquet", "parquet_scan",
+    "read_json", "read_json_auto",
+    "read_text", "glob",
+])
+
 
 def abrir_banco():
     """Abre o banco em modo leitura. Tenta até 5 vezes com 2s de espera."""
@@ -21,59 +29,88 @@ def abrir_banco():
             return duckdb.connect(str(BANCO), read_only=True)
         except Exception as exc:
             if tentativa >= 4:
-                raise SystemExit(f"Banco indisponível: {exc}")
+                raise SystemExit(f"Banco indisponivel: {exc}")
             print(f"Banco ocupado, aguardando 2s... ({tentativa + 1}/5)")
             time.sleep(2)
 
 
 def brl(valor):
-    """Formata número como moeda brasileira: R$ 1.234.567,89."""
+    """Formata numero como moeda brasileira: R$ 1.234.567,89.
+    Retorna 'nao informado' para None ou zero.
+    """
     if valor is None or valor == "":
-        return "não informado"
+        return "nao informado"
     try:
-        v = float(valor)
+        v = round(float(valor), 2)
     except (TypeError, ValueError):
         return str(valor)
-    inteiro = int(v)
-    centavos = round((v - inteiro) * 100)
-    s = f"{inteiro:,}".replace(",", ".")
-    return f"R$ {s},{centavos:02d}"
+    if v == 0.0:
+        return "nao informado"
+    # Formata a parte inteira com separador de milhar (ponto no BR)
+    partes = f"{v:.2f}".split(".")
+    inteiro_fmt = f"{int(partes[0]):,}".replace(",", ".")
+    return f"R$ {inteiro_fmt},{partes[1]}"
+
+
+def _fmt(col, val):
+    """Formata um valor para exibicao em texto simples."""
+    if val is None:
+        return "-"
+    if col == "valor_estimado":
+        return brl(val)
+    if isinstance(val, datetime):
+        return val.strftime("%d/%m/%Y %H:%M")
+    if isinstance(val, date):
+        return val.strftime("%d/%m/%Y")
+    return str(val)
 
 
 def formatar_linha(row, colunas):
-    """Imprime uma linha com formatação básica."""
-    partes = []
-    for col, val in zip(colunas, row):
-        if val is None:
-            partes.append(f"{col}: —")
-        elif col == "valor_estimado":
-            partes.append(f"{col}: {brl(val)}")
-        elif isinstance(val, (datetime, date)):
-            partes.append(f"{col}: {val.strftime('%d/%m/%Y')}")
-        else:
-            partes.append(f"{col}: {val}")
+    partes = [f"{col}: {_fmt(col, val)}" for col, val in zip(colunas, row)]
     print(" | ".join(partes))
 
 
 def validar_sql(sql):
-    """Aceita só SELECT ou WITH, apenas sobre a tabela ouro."""
-    tokens = sql.strip().split()
+    """Valida que o SQL e um SELECT ou WITH exclusivamente sobre a tabela ouro.
+
+    Estrategia de allowlist + blocklist:
+    - Primeira instrucao deve ser SELECT ou WITH.
+    - Ponto-e-virgula no meio indica multiplas instrucoes (bloqueado).
+    - Tabelas bronze e prata sao bloqueadas por palavra inteira.
+    - Funcoes que leiam arquivos externos sao bloqueadas.
+    """
+    sql_clean = sql.strip().rstrip(";").strip()
+
+    # Multiplas instrucoes
+    if ";" in sql_clean:
+        return False, "Multiplas instrucoes SQL nao sao permitidas."
+
+    tokens = sql_clean.split()
     if not tokens:
         return False, "Consulta vazia."
-    inicio = tokens[0].upper()
-    if inicio not in ("SELECT", "WITH"):
-        return False, "Apenas SELECT ou WITH são permitidos."
+    if tokens[0].upper() not in ("SELECT", "WITH"):
+        return False, "Apenas SELECT ou WITH sao permitidos."
 
-    # Remove literais de texto para evitar falsos positivos
-    sem_strings = re.sub(r"'[^']*'", " ", sql, flags=re.IGNORECASE)
+    # Remove literais de texto e comentarios para evitar falsos positivos
+    sem_strings = re.sub(r"'[^']*'", " ", sql_clean, flags=re.DOTALL)
     sem_strings = re.sub(r'"[^"]*"', " ", sem_strings)
+    sem_strings = re.sub(r"--[^\n]*", " ", sem_strings)
+    sem_strings = re.sub(r"/\*.*?\*/", " ", sem_strings, flags=re.DOTALL)
 
     for tabela in ("bronze", "prata"):
         if re.search(rf"\b{tabela}\b", sem_strings, re.IGNORECASE):
-            return False, f"Acesso à tabela '{tabela}' não permitido. Use apenas 'ouro'."
+            return False, f"Acesso a tabela '{tabela}' nao e permitido. Use apenas 'ouro'."
+
+    for func in _FUNCS_ARQUIVO:
+        if re.search(rf"\b{func}\b", sem_strings, re.IGNORECASE):
+            return False, f"Funcao '{func}' nao e permitida."
 
     return True, ""
 
+
+# ---------------------------------------------------------------------------
+# comandos
+# ---------------------------------------------------------------------------
 
 def cmd_query(sql):
     ok, motivo = validar_sql(sql)
@@ -92,7 +129,7 @@ def cmd_query(sql):
         for linha in linhas:
             formatar_linha(linha, colunas)
         if len(linhas) == MAX_LINHAS:
-            print(f"[Exibindo até {MAX_LINHAS} linhas. Adicione filtros para refinar.]")
+            print(f"[Exibindo ate {MAX_LINHAS} linhas. Adicione filtros para refinar.]")
     except Exception as exc:
         print(f"Erro na consulta: {exc}")
         sys.exit(1)
@@ -101,7 +138,7 @@ def cmd_query(sql):
 
 
 def cmd_resumo():
-    """Editais publicados ontem, total por área e destaques com maior edital."""
+    """Editais publicados ontem, total por area e, nos destaques, o maior edital com link."""
     try:
         from areas import DESTAQUES
     except ImportError:
@@ -111,7 +148,7 @@ def cmd_resumo():
 
     con = abrir_banco()
     try:
-        # Total por área
+        # Total por area
         rows = con.execute("""
             SELECT area, COUNT(*) AS total
             FROM ouro
@@ -129,18 +166,19 @@ def cmd_resumo():
             return
 
         print()
-        print("Áreas em destaque (base completa):")
+        print(f"Areas em destaque (ontem, {ontem}):")
         for area in DESTAQUES:
             qtd = con.execute(
                 "SELECT COUNT(*) FROM ouro WHERE area = ? AND publicado_em = ?",
                 [area, ontem]
             ).fetchone()[0]
 
+            # So exibe "maior" se houver valor estimado nao nulo
             maior = con.execute("""
                 SELECT objeto, valor_estimado, link
                 FROM ouro
-                WHERE area = ? AND publicado_em = ?
-                ORDER BY valor_estimado DESC NULLS LAST
+                WHERE area = ? AND publicado_em = ? AND valor_estimado IS NOT NULL
+                ORDER BY valor_estimado DESC
                 LIMIT 1
             """, [area, ontem]).fetchone()
 
@@ -151,7 +189,7 @@ def cmd_resumo():
                 print(f"  Valor: {brl(val)}")
                 print(f"  Link:  {link}")
             else:
-                print("  Sem editais com link disponível ontem.")
+                print("  Sem editais com valor informado ontem.")
     finally:
         con.close()
 
@@ -169,9 +207,9 @@ def cmd_esquema():
 
 
 def cmd_status():
-    """Data da última coleta, total de editais e situação da trava."""
+    """Data da ultima coleta, total de editais e situacao da trava."""
     if not BANCO.exists():
-        print("Banco não encontrado. Execute a coleta primeiro.")
+        print("Banco nao encontrado. Execute a coleta primeiro.")
         return
 
     con = abrir_banco()
@@ -191,9 +229,9 @@ def cmd_status():
         con.close()
 
     if ultima:
-        print(f"Última coleta: {ultima.strftime('%d/%m/%Y %H:%M')}")
+        print(f"Ultima coleta: {ultima.strftime('%d/%m/%Y %H:%M')}")
     else:
-        print("Última coleta: nenhuma")
+        print("Ultima coleta: nenhuma")
     print(f"Total na bronze: {total_bronze} edital(is)")
     print(f"Total na ouro (divulgados): {total_ouro} edital(is)")
 
@@ -202,14 +240,18 @@ def cmd_status():
             inicio = datetime.fromisoformat(LOCK.read_text(encoding="utf-8").strip())
             minutos = int((datetime.now() - inicio).total_seconds() / 60)
             if minutos > 90:
-                print(f"Aviso: coleta em andamento há {minutos} min (possivelmente abandonada).")
+                print(f"Aviso: coleta em andamento ha {minutos} min (possivelmente abandonada).")
             else:
-                print(f"Coleta em andamento (iniciada há {minutos} min).")
+                print(f"Coleta em andamento (iniciada ha {minutos} min).")
         except Exception:
             print("coleta.lock presente (estado desconhecido).")
     else:
         print("Sem coleta em andamento.")
 
+
+# ---------------------------------------------------------------------------
+# main
+# ---------------------------------------------------------------------------
 
 def main():
     if len(sys.argv) < 2:
@@ -229,7 +271,7 @@ def main():
     elif comando == "--status":
         cmd_status()
     elif comando.startswith("--"):
-        print(f"Opção desconhecida: {comando}")
+        print(f"Opcao desconhecida: {comando}")
         sys.exit(1)
     else:
         cmd_query(comando)
