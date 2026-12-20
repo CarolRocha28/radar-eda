@@ -1,0 +1,5 @@
+duckdb
+requests
+psycopg2-binary
+psycopg[binary]
+python-dotenv
