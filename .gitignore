@@ -1,0 +1,6 @@
+radar.duckdb*
+__pycache__/
+.venv/
+.env
+dados/
+*.parquet

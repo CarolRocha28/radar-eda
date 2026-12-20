@@ -1,0 +1,54 @@
+# PROPOSTA — revisar e habilitar manualmente apos aprovacao.
+#
+# Secrets necessarios (GitHub → Settings → Secrets → Actions):
+#   DATABASE_URL — string do connection pooler do Supabase (escrita)
+#
+# O workflow nao expoe DATABASE_URL_LEITURA pois a coleta so precisa de escrita.
+# O pipeline.py e chamado automaticamente pelo coletar.py ao final de cada coleta.
+
+name: Coleta Diaria
+
+on:
+  schedule:
+    # 2h da manha no horario de Brasilia (UTC-3 no horario de verao / UTC-3 todo o ano)
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+    inputs:
+      uf:
+        description: 'UF para coletar (ex: MG)'
+        required: false
+        default: 'MG'
+      dias:
+        description: 'Periodo em dias (padrao: 7)'
+        required: false
+        default: '7'
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Instalar dependencias
+        run: pip install -r requirements.txt
+
+      - name: Criar .env a partir dos secrets
+        run: printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > .env
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: Coletar editais
+        run: |
+          python coletar.py \
+            --uf "${{ github.event.inputs.uf || 'MG' }}" \
+            --dias "${{ github.event.inputs.dias || '7' }}" \
+            --diaria

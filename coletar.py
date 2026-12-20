@@ -1,4 +1,6 @@
-"""Coleta editais do PNCP e grava na camada bronze do radar.duckdb."""
+"""Coleta editais do PNCP e grava em radar.bronze no Supabase."""
+
+from __future__ import annotations
 
 import argparse
 import json
@@ -9,13 +11,11 @@ import time
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-import duckdb
 import requests
 
+from db import conectar
+
 PASTA = Path(__file__).resolve().parent
-BANCO = PASTA / "radar.duckdb"
-LOCK = PASTA / "coleta.lock"
-BUSCAS = PASTA / "buscas.txt"
 PIPELINE = PASTA / "pipeline.py"
 
 UA = "RadarLicitacoes/1.0"
@@ -46,118 +46,115 @@ def _nova_sessao():
 
 
 # ---------------------------------------------------------------------------
-# buscas.txt e coleta.lock
+# lock e historico via radar.coletas
 # ---------------------------------------------------------------------------
 
-def buscas_recentes():
-    """Conta quantas buscas ocorreram na ultima hora em buscas.txt."""
-    if not BUSCAS.exists():
-        return 0
-    agora = datetime.now()
-    total = 0
-    for linha in BUSCAS.read_text(encoding="utf-8").splitlines():
-        try:
-            if (agora - datetime.fromisoformat(linha.strip())).total_seconds() < 3600:
-                total += 1
-        except ValueError:
-            pass
-    return total
-
-
-def registrar_busca():
-    with BUSCAS.open("a", encoding="utf-8") as f:
-        f.write(datetime.now().isoformat() + "\n")
-
-
-def checar_trava():
-    """Retorna True se ha trava ativa. Avisa e apaga se abandonada (> 90 min)."""
-    if not LOCK.exists():
-        return False
-    try:
-        conteudo = LOCK.read_text(encoding="utf-8").strip()
-        # Formato do conteudo: "PID:ISOFORMAT"
-        partes = conteudo.split(":", 1)
-        iso = partes[1] if len(partes) == 2 and partes[0].isdigit() else conteudo
-        inicio = datetime.fromisoformat(iso)
-        if (datetime.now() - inicio).total_seconds() > 90 * 60:
-            print("Aviso: trava abandonada (mais de 90 minutos). Apagando e continuando.")
-            LOCK.unlink()
-            return False
-    except Exception:
-        pass
-    return True
-
-
-def criar_trava():
-    """Cria coleta.lock atomicamente com 'PID:isoformat'.
-    Retorna o conteudo gravado (necessario para apagar_trava).
-    Levanta FileExistsError se outro processo ja criou a trava.
-    """
-    conteudo = f"{os.getpid()}:{datetime.now().isoformat()}"
-    fd = os.open(str(LOCK), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    try:
-        os.write(fd, conteudo.encode("utf-8"))
-    finally:
-        os.close(fd)
-    return conteudo
-
-
-def apagar_trava(meu_conteudo: str):
-    """Remove coleta.lock somente se o conteudo for o que esta instancia gravou.
-    Nao apaga trava de outro processo (ex.: processo A nao apaga trava do B).
-    """
-    if not LOCK.exists():
-        return
-    try:
-        if LOCK.read_text(encoding="utf-8").strip() == meu_conteudo:
-            LOCK.unlink()
-    except Exception:
-        pass
-
-
-# ---------------------------------------------------------------------------
-# banco
-# ---------------------------------------------------------------------------
-
-def criar_bronze(con):
-    con.execute("""
-        CREATE TABLE IF NOT EXISTS bronze (
-            id_pncp     TEXT PRIMARY KEY,
-            json        TEXT NOT NULL,
-            uf_busca    TEXT NOT NULL,
-            coletado_em TIMESTAMP NOT NULL
+def buscas_recentes_pg(con) -> int:
+    """Conta coletas (ok ou rodando) iniciadas na ultima hora."""
+    with con.cursor() as cur:
+        cur.execute(
+            "SELECT COUNT(*) FROM radar.coletas "
+            "WHERE inicio > now() - interval '1 hour' AND status IN ('rodando', 'ok')"
         )
-    """)
+        return cur.fetchone()[0]
 
 
-def salvar_lote(registros, uf, agora):
-    """Grava um lote de registros na bronze. Retorna (novos, atualizados, sem_id).
-    Abre e fecha a conexao a cada lote para liberar o banco imediatamente.
+def checar_trava_pg(con) -> bool:
+    """Retorna True se ha coleta com status='rodando' iniciada nos ultimos 90 minutos."""
+    with con.cursor() as cur:
+        cur.execute(
+            "SELECT id FROM radar.coletas "
+            "WHERE status = 'rodando' AND inicio > now() - interval '90 minutes' "
+            "LIMIT 1"
+        )
+        return cur.fetchone() is not None
+
+
+def criar_coleta_pg(con, uf: str, dias: int) -> int:
+    """Insere linha em radar.coletas com status='rodando'. Retorna o id gerado."""
+    with con.cursor() as cur:
+        cur.execute(
+            "INSERT INTO radar.coletas (uf, dias) VALUES (%s, %s) RETURNING id",
+            (uf, dias),
+        )
+        id_coleta = cur.fetchone()[0]
+    con.commit()
+    return id_coleta
+
+
+def encerrar_coleta_pg(
+    con,
+    id_coleta: int,
+    novos: int,
+    atualizados: int,
+    paginas: int,
+    status: str,
+    erro: str | None = None,
+) -> None:
+    """Atualiza a linha da coleta com resultado final."""
+    with con.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE radar.coletas
+            SET fim = now(), novos = %s, atualizados = %s,
+                paginas = %s, status = %s, erro = %s
+            WHERE id = %s
+            """,
+            (novos, atualizados, paginas, status, erro, id_coleta),
+        )
+    con.commit()
+
+
+# ---------------------------------------------------------------------------
+# gravacao
+# ---------------------------------------------------------------------------
+
+def salvar_lote(con, registros: list, uf: str, agora: datetime) -> tuple[int, int, int]:
+    """Faz upsert de um lote de registros em radar.bronze. Retorna (novos, atualizados, sem_id).
+
+    novos      = id_pncp que nao existia antes do lote.
+    atualizados = id_pncp que ja existia (pode ter sido atualizado ou ignorado se mais antigo).
     """
-    novos = atualizados = sem_id = 0
-    with duckdb.connect(str(BANCO)) as con:
-        criar_bronze(con)
-        for reg in registros:
-            id_pncp = reg.get("numeroControlePNCP")
-            if not id_pncp:
-                sem_id += 1
-                continue
-            json_str = json.dumps(reg, ensure_ascii=False)
-            existe = con.execute(
-                "SELECT 1 FROM bronze WHERE id_pncp = ?", [id_pncp]
-            ).fetchone()
-            if existe:
-                con.execute(
-                    "UPDATE bronze SET json = ?, uf_busca = ?, coletado_em = ? WHERE id_pncp = ?",
-                    [json_str, uf, agora, id_pncp]
-                )
-                atualizados += 1
-            else:
-                con.execute(
-                    "INSERT INTO bronze VALUES (?, ?, ?, ?)",
-                    [id_pncp, json_str, uf, agora]
-                )
-                novos += 1
+    batch: list[tuple] = []
+    sem_id = 0
+    for reg in registros:
+        id_pncp = reg.get("numeroControlePNCP")
+        if not id_pncp:
+            sem_id += 1
+            continue
+        batch.append((id_pncp, json.dumps(reg, ensure_ascii=False), uf, agora))
+
+    if not batch:
+        return 0, 0, sem_id
+
+    ids = [b[0] for b in batch]
+    sql_upsert = """
+        INSERT INTO radar.bronze (id_pncp, json, uf_busca, coletado_em)
+        VALUES (%s, %s::jsonb, %s, %s)
+        ON CONFLICT (id_pncp) DO UPDATE SET
+            json        = EXCLUDED.json,
+            uf_busca    = EXCLUDED.uf_busca,
+            coletado_em = EXCLUDED.coletado_em
+        WHERE EXCLUDED.coletado_em > radar.bronze.coletado_em
+    """
+    try:
+        with con.cursor() as cur:
+            cur.execute(
+                "SELECT id_pncp FROM radar.bronze WHERE id_pncp = ANY(%s)", (ids,)
+            )
+            existentes = {row[0] for row in cur.fetchall()}
+        with con.cursor() as cur:
+            cur.executemany(sql_upsert, batch)
+        con.commit()
+    except Exception:
+        try:
+            con.rollback()
+        except Exception:
+            pass
+        raise
+
+    novos = sum(1 for b in batch if b[0] not in existentes)
+    atualizados = len(batch) - novos
     return novos, atualizados, sem_id
 
 
@@ -270,17 +267,17 @@ def modo_estimativa(sessao, uf, data_ini, data_fim, modalidades):
     return completo
 
 
-def modo_coleta(sessao, uf, data_ini, data_fim, modalidades):
-    """Coleta todos os registros progressivamente e os grava na bronze.
+def modo_coleta(con, sessao, uf, data_ini, data_fim, modalidades):
+    """Coleta todos os registros progressivamente e os grava em radar.bronze.
 
-    Retorna (vieram, novos, atualizados, sem_id, saiu_com_erro).
-    A trava deve ter sido criada antes de chamar esta funcao.
+    Retorna (vieram, novos, atualizados, sem_id, paginas, saiu_com_erro).
+    A linha de coleta em radar.coletas deve ter sido criada antes de chamar esta funcao.
     O limite de MAX_PAGINAS tentativas HTTP e global (todas as modalidades somadas).
     O intervalo de 1s vale entre TODAS as requisicoes.
     """
     agora = datetime.now()
     contador = [0]  # contador global de tentativas HTTP compartilhado por buscar_pagina
-    vieram = novos_total = atualizados_total = sem_id_total = 0
+    vieram = novos_total = atualizados_total = sem_id_total = paginas_efetivas = 0
     saiu_com_erro = False
     primeira_req = True
 
@@ -300,7 +297,7 @@ def modo_coleta(sessao, uf, data_ini, data_fim, modalidades):
                 # Limite de tentativas atingido — encerra tudo e marca como incompleto
                 print(str(exc))
                 saiu_com_erro = True
-                return vieram, novos_total, atualizados_total, sem_id_total, saiu_com_erro
+                return vieram, novos_total, atualizados_total, sem_id_total, paginas_efetivas, saiu_com_erro
             except Exception as exc:
                 print(f"  Erro definitivo na pagina {pagina}: {exc}")
                 saiu_com_erro = True
@@ -311,10 +308,16 @@ def modo_coleta(sessao, uf, data_ini, data_fim, modalidades):
 
             if dados:
                 vieram += len(dados)
-                n, a, s = salvar_lote(dados, uf, agora)
-                novos_total += n
-                atualizados_total += a
-                sem_id_total += s
+                paginas_efetivas += 1
+                try:
+                    n, a, s = salvar_lote(con, dados, uf, agora)
+                    novos_total += n
+                    atualizados_total += a
+                    sem_id_total += s
+                except Exception as exc:
+                    print(f"  Erro ao gravar lote: {exc}")
+                    saiu_com_erro = True
+                    break
 
             if not dados or pagina >= (total_paginas or 1):
                 print(f"  {vieram} reg. acumulados ate aqui.")
@@ -322,7 +325,7 @@ def modo_coleta(sessao, uf, data_ini, data_fim, modalidades):
 
             pagina += 1
 
-    return vieram, novos_total, atualizados_total, sem_id_total, saiu_com_erro
+    return vieram, novos_total, atualizados_total, sem_id_total, paginas_efetivas, saiu_com_erro
 
 
 # ---------------------------------------------------------------------------
@@ -330,7 +333,7 @@ def modo_coleta(sessao, uf, data_ini, data_fim, modalidades):
 # ---------------------------------------------------------------------------
 
 def main():
-    parser = argparse.ArgumentParser(description="Coleta editais do PNCP para o banco bronze.")
+    parser = argparse.ArgumentParser(description="Coleta editais do PNCP para radar.bronze.")
     parser.add_argument("--uf", required=True, help="Sigla da UF (ex: MG)")
     parser.add_argument("--dias", type=int, default=7,
                         help="Periodo em dias (max 7 sem --diaria; padrao: 7)")
@@ -381,7 +384,7 @@ def main():
     data_fim = hoje.strftime("%Y%m%d")
     data_ini = (hoje - timedelta(days=args.dias - 1)).strftime("%Y%m%d")
 
-    # --- Estimativa: sem busca registrada, sem lock, sem gravacao ---
+    # --- Estimativa: sem banco, sem lock, sem gravacao ---
     if args.estimar:
         if not args.diaria and args.dias > MAX_DIAS:
             print(f"Erro: --dias maximo e {MAX_DIAS} para estimativa sem --diaria.")
@@ -392,38 +395,33 @@ def main():
             sys.exit(1)
         return
 
-    # --- Validacoes antes de registrar busca ou criar trava ---
+    # --- Validacoes antes de conectar ao banco ---
     if not args.diaria and args.dias > MAX_DIAS:
         print(f"Erro: --dias maximo e {MAX_DIAS}. Use --diaria para coletar mais.")
         sys.exit(1)
 
-    # Busca barrada pela trava nao conta no limite de buscas
-    if checar_trava():
-        print("Coleta ja em andamento (coleta.lock). Saindo.")
-        sys.exit(0)
-
-    if not args.diaria:
-        if buscas_recentes() >= MAX_BUSCAS_HORA:
-            print(f"Limite de {MAX_BUSCAS_HORA} buscas por hora atingido. Aguarde.")
-            sys.exit(1)
-
-    # Cria trava ANTES de registrar busca:
-    # se a criacao falhar (outra instancia ganhou a corrida), nao registramos busca.
-    try:
-        meu_lock = criar_trava()
-    except FileExistsError:
-        print("Coleta ja em andamento (coleta.lock criado por outra instancia). Saindo.")
-        sys.exit(0)
-
+    con = conectar()
+    id_coleta = None
+    novos = atualizados = paginas = 0
     saiu_com_erro = False
     try:
-        # Busca registrada dentro do bloco protegido: se falhar, a trava ainda e liberada
+        # Verificar trava — coleta em andamento iniciada nos ultimos 90 min
+        if checar_trava_pg(con):
+            print("Coleta ja em andamento. Saindo.")
+            sys.exit(0)
+
+        # Verificar rate limit (apenas em modo interativo)
         if not args.diaria:
-            registrar_busca()
+            if buscas_recentes_pg(con) >= MAX_BUSCAS_HORA:
+                print(f"Limite de {MAX_BUSCAS_HORA} buscas por hora atingido. Aguarde.")
+                sys.exit(1)
+
+        # Registra inicio da coleta — funciona como lock distribuido e historico
+        id_coleta = criar_coleta_pg(con, uf, args.dias)
 
         print(f"Coletando: UF={uf}, periodo {data_ini}-{data_fim}, modalidades {modalidades}")
-        vieram, novos, atualizados, sem_id, saiu_com_erro = modo_coleta(
-            _nova_sessao(), uf, data_ini, data_fim, modalidades
+        vieram, novos, atualizados, sem_id, paginas, saiu_com_erro = modo_coleta(
+            con, _nova_sessao(), uf, data_ini, data_fim, modalidades
         )
 
         partes = [f"Vieram: {vieram}", f"Novos: {novos}", f"Atualizados: {atualizados}"]
@@ -433,7 +431,7 @@ def main():
             partes.append("COLETA INCOMPLETA")
         print("\n" + " | ".join(partes))
 
-        # Chama pipeline ainda com a trava ativa
+        # Chama pipeline ainda com a coleta em andamento
         if PIPELINE.exists():
             print("Rodando pipeline.py...")
             env = os.environ.copy()
@@ -446,7 +444,16 @@ def main():
             print("pipeline.py nao encontrado; pulando reconstrucao das camadas.")
 
     finally:
-        apagar_trava(meu_lock)
+        if id_coleta is not None:
+            status = "erro" if saiu_com_erro else "ok"
+            try:
+                encerrar_coleta_pg(con, id_coleta, novos, atualizados, paginas, status)
+            except Exception:
+                pass
+        try:
+            con.close()
+        except Exception:
+            pass
 
     if saiu_com_erro:
         sys.exit(1)

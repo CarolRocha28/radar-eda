@@ -1,10 +1,10 @@
 ---
 name: radar-licitacoes
-description: Consulta editais de licitações do PNCP no banco local DuckDB
-version: 1.0.0
+description: Consulta editais de licitações do PNCP no banco Postgres (Supabase)
+version: 2.0.0
 metadata:
   hermes:
-    tags: [licitacoes, pncp, governo, editais, duckdb, telegram]
+    tags: [licitacoes, pncp, governo, editais, postgres, supabase, telegram]
     category: radar
 ---
 
@@ -58,7 +58,7 @@ Exemplos de SQL:
 -- Editais abertos agora:
 WHERE abre_em <= current_timestamp AND encerra_em > current_timestamp
 -- Editais que encerram nos próximos 7 dias (abertos agora):
-WHERE abre_em <= current_timestamp AND encerra_em > current_timestamp AND encerra_em <= current_timestamp + INTERVAL 7 DAYS
+WHERE abre_em <= current_timestamp AND encerra_em > current_timestamp AND encerra_em <= current_timestamp + INTERVAL '7 days'
 ```
 
 ## Regras de resposta
@@ -99,7 +99,7 @@ C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\p
 ### 2. Quais editais fecham esta semana em Belo Horizonte?
 "Esta semana" = semana ISO (segunda a domingo). Filtros: municipio=Belo Horizonte, uf=MG, encerra_em na semana corrente, edital ainda aberto.
 ```
-C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\projects\Home\consultar.py "SELECT objeto, orgao, area, encerra_em, valor_estimado, link FROM ouro WHERE municipio ILIKE '%Belo Horizonte%' AND uf = 'MG' AND abre_em <= current_timestamp AND encerra_em > current_timestamp AND encerra_em < date_trunc('week', current_date) + INTERVAL 7 DAYS ORDER BY encerra_em"
+C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\projects\Home\consultar.py "SELECT objeto, orgao, area, encerra_em, valor_estimado, link FROM ouro WHERE municipio ILIKE '%Belo Horizonte%' AND uf = 'MG' AND abre_em <= current_timestamp AND encerra_em > current_timestamp AND encerra_em < date_trunc('week', current_date) + INTERVAL '7 days' ORDER BY encerra_em"
 ```
 
 ### 3. Qual é o maior edital de obras do mês?
@@ -121,7 +121,7 @@ C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\p
 
 **Passo 2 — identificar os períodos disponíveis por mês:**
 ```
-C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\projects\Home\consultar.py "SELECT strftime(publicado_em, '%Y-%m') AS mes, MIN(publicado_em) AS inicio, MAX(publicado_em) AS fim, COUNT(DISTINCT publicado_em) AS dias_com_dados, COUNT(*) AS total FROM ouro GROUP BY mes ORDER BY mes"
+C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\projects\Home\consultar.py "SELECT to_char(publicado_em, 'YYYY-MM') AS mes, MIN(publicado_em) AS inicio, MAX(publicado_em) AS fim, COUNT(DISTINCT publicado_em) AS dias_com_dados, COUNT(*) AS total FROM ouro GROUP BY mes ORDER BY mes"
 ```
 
 **Passo 3 — avaliar se a comparação é possível:**
@@ -134,7 +134,7 @@ C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\p
 
 **Passo 4 — comparar (apenas se cobertura for equivalente):**
 ```
-C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\projects\Home\consultar.py "SELECT strftime(publicado_em, '%Y-%m') AS mes, COUNT(*) AS total_editais, SUM(valor_estimado) AS valor_total FROM ouro WHERE publicado_em >= date_trunc('month', current_date) - INTERVAL 1 MONTH AND day(publicado_em) <= day(current_date) GROUP BY mes ORDER BY mes"
+C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\projects\Home\consultar.py "SELECT to_char(publicado_em, 'YYYY-MM') AS mes, COUNT(*) AS total_editais, SUM(valor_estimado) AS valor_total FROM ouro WHERE publicado_em >= date_trunc('month', current_date) - INTERVAL '1 month' AND EXTRACT(day FROM publicado_em) <= EXTRACT(day FROM current_date) GROUP BY mes ORDER BY mes"
 ```
 
 Exemplo de resposta quando cobertura insuficiente: "A base tem dados de {X} dias de {MÊS ANTERIOR} e {Y} dias de {MÊS ATUAL}. Os períodos são muito diferentes para uma comparação válida. O coletor suporta até 7 dias por execução — para recuperar mais histórico, seria necessário executar coletas retroativas, o que não é suportado."
@@ -146,7 +146,7 @@ Se a pergunta não mencionar a área, pergunte "Qual área? (TI, Obras, Saúde, 
 
 ## Editais abertos que encerram em breve (próximos 7 dias)
 ```
-C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\projects\Home\consultar.py "SELECT objeto, orgao, municipio, area, encerra_em, valor_estimado, link FROM ouro WHERE abre_em <= current_timestamp AND encerra_em > current_timestamp AND encerra_em <= current_timestamp + INTERVAL 7 DAYS ORDER BY encerra_em"
+C:\Users\carol\orca\projects\Home\.venv\Scripts\python.exe C:\Users\carol\orca\projects\Home\consultar.py "SELECT objeto, orgao, municipio, area, encerra_em, valor_estimado, link FROM ouro WHERE abre_em <= current_timestamp AND encerra_em > current_timestamp AND encerra_em <= current_timestamp + INTERVAL '7 days' ORDER BY encerra_em"
 ```
 
 ## Maior edital (qualquer área)
@@ -183,7 +183,7 @@ Limites: máximo 7 dias e 3 buscas por hora. Nunca use `--diaria`.
 
 ## O que nunca fazer
 - Nunca usar `--diaria`
-- Nunca editar `buscas.txt` nem `coleta.lock`
+- Nunca modificar arquivos do projeto
 - Nunca chamar a API do PNCP diretamente
 - Nunca editar arquivos do projeto
 - Nunca gravar no banco (consultar.py é só leitura)
