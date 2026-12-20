@@ -3,14 +3,17 @@
 # Secrets necessarios (GitHub → Settings → Secrets → Actions):
 #   DATABASE_URL — string do connection pooler do Supabase (escrita)
 #
-# O workflow nao expoe DATABASE_URL_LEITURA pois a coleta so precisa de escrita.
-# O pipeline.py e chamado automaticamente pelo coletar.py ao final de cada coleta.
+# Sem arquivo .env no runner: a DATABASE_URL e passada diretamente como variavel
+# de ambiente, que o db.py le via os.environ.get() quando load_dotenv nao acha .env.
+# Nenhuma credencial aparece nos logs (o GitHub mascara automaticamente os secrets).
+#
+# O pipeline.py e chamado pelo proprio coletar.py ao final — nao precisa de etapa separada.
 
 name: Coleta Diaria
 
 on:
   schedule:
-    # 2h da manha no horario de Brasilia (UTC-3 no horario de verao / UTC-3 todo o ano)
+    # 2h da manha no horario de Brasilia (UTC-3 / UTC-3 no horario de inverno)
     - cron: '0 5 * * *'
   workflow_dispatch:
     inputs:
@@ -22,6 +25,11 @@ on:
         description: 'Periodo em dias (padrao: 7)'
         required: false
         default: '7'
+
+# Impede duas execucoes simultaneas do mesmo workflow (cinto + suspensorio com o lock do BD)
+concurrency:
+  group: coleta-diaria
+  cancel-in-progress: false
 
 jobs:
   coletar:
@@ -41,14 +49,13 @@ jobs:
       - name: Instalar dependencias
         run: pip install -r requirements.txt
 
-      - name: Criar .env a partir dos secrets
-        run: printf 'DATABASE_URL=%s\n' "$DATABASE_URL" > .env
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-
+      # DATABASE_URL e passada como variavel de ambiente — sem arquivo .env no disco.
+      # load_dotenv nao acha .env (nao existe), entao os.environ.get("DATABASE_URL") usa esta variavel.
       - name: Coletar editais
         run: |
           python coletar.py \
             --uf "${{ github.event.inputs.uf || 'MG' }}" \
             --dias "${{ github.event.inputs.dias || '7' }}" \
             --diaria
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

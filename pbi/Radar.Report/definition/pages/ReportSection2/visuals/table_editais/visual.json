@@ -11,18 +11,6 @@
   },
   "visual": {
     "visualType": "tableEx",
-    "layout": {
-      "position": {
-        "x": 0,
-        "y": 0,
-        "z": 0,
-        "width": 1240,
-        "height": 620
-      },
-      "displayState": {
-        "mode": 0
-      }
-    },
     "projections": {
       "Values": [
         {
@@ -60,117 +48,6 @@
         {
           "queryRef": "ouro.link",
           "active": false
-        }
-      ]
-    },
-    "prototypeQuery": {
-      "Version": 2,
-      "From": [
-        {
-          "Name": "o",
-          "Entity": "ouro",
-          "Type": 0
-        }
-      ],
-      "Select": [
-        {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Source": "o"
-              }
-            },
-            "Property": "id_pncp"
-          },
-          "Name": "ouro.id_pncp"
-        },
-        {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Source": "o"
-              }
-            },
-            "Property": "objeto"
-          },
-          "Name": "ouro.objeto"
-        },
-        {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Source": "o"
-              }
-            },
-            "Property": "orgao"
-          },
-          "Name": "ouro.orgao"
-        },
-        {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Source": "o"
-              }
-            },
-            "Property": "municipio"
-          },
-          "Name": "ouro.municipio"
-        },
-        {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Source": "o"
-              }
-            },
-            "Property": "area"
-          },
-          "Name": "ouro.area"
-        },
-        {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Source": "o"
-              }
-            },
-            "Property": "valor_estimado"
-          },
-          "Name": "ouro.valor_estimado"
-        },
-        {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Source": "o"
-              }
-            },
-            "Property": "encerra_em"
-          },
-          "Name": "ouro.encerra_em"
-        },
-        {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Source": "o"
-              }
-            },
-            "Property": "dias_para_encerrar"
-          },
-          "Name": "ouro.dias_para_encerrar"
-        },
-        {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Source": "o"
-              }
-            },
-            "Property": "link"
-          },
-          "Name": "ouro.link"
         }
       ]
     },

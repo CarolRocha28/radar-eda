@@ -11,46 +11,11 @@
   },
   "visual": {
     "visualType": "slicer",
-    "layout": {
-      "position": {
-        "x": 0,
-        "y": 0,
-        "z": 0,
-        "width": 180,
-        "height": 160
-      },
-      "displayState": {
-        "mode": 0
-      }
-    },
     "projections": {
       "Values": [
         {
           "queryRef": "ouro.uf",
           "active": false
-        }
-      ]
-    },
-    "prototypeQuery": {
-      "Version": 2,
-      "From": [
-        {
-          "Name": "o",
-          "Entity": "ouro",
-          "Type": 0
-        }
-      ],
-      "Select": [
-        {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Source": "o"
-              }
-            },
-            "Property": "uf"
-          },
-          "Name": "ouro.uf"
         }
       ]
     },

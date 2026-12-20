@@ -58,7 +58,11 @@ def _fmt(col, val):
     if isinstance(val, (float, Decimal)):
         if "valor" in col.lower():
             return brl(val)
-        s = f"{round(float(val), 4):.4f}".rstrip("0").rstrip(".")
+        # Decimal preserva precisao total; float usa formatacao padrao
+        if isinstance(val, Decimal):
+            s = format(round(val, 4), "f").rstrip("0").rstrip(".")
+        else:
+            s = f"{round(val, 4):.4f}".rstrip("0").rstrip(".")
         return s.replace(".", ",")
     if isinstance(val, datetime):
         return val.astimezone(_BRT).strftime("%d/%m/%Y %H:%M")
@@ -229,22 +233,29 @@ def cmd_status():
         with con.cursor() as cur:
             # Ultima coleta bem-sucedida
             cur.execute("""
-                SELECT uf, inicio, fim, novos, atualizados, paginas
+                SELECT uf, inicio, novos, atualizados, paginas
+                FROM radar.coletas WHERE status = 'ok'
+                ORDER BY inicio DESC LIMIT 1
+            """)
+            ultima_ok = cur.fetchone()
+
+            # Ultima tentativa (qualquer status)
+            cur.execute("""
+                SELECT uf, inicio, status, erro
                 FROM radar.coletas
-                WHERE status = 'ok'
-                ORDER BY inicio DESC
-                LIMIT 1
+                ORDER BY inicio DESC LIMIT 1
             """)
             ultima = cur.fetchone()
 
-            # Total na ouro
-            cur.execute("SELECT COUNT(*) FROM radar.ouro")
-            total_ouro = cur.fetchone()[0]
+            # Total na ouro + intervalo de publicacoes disponivel
+            cur.execute("""
+                SELECT COUNT(*), MIN(publicado_em), MAX(publicado_em) FROM radar.ouro
+            """)
+            total_ouro, pub_min, pub_max = cur.fetchone()
 
             # Coleta em andamento?
             cur.execute("""
-                SELECT uf, inicio
-                FROM radar.coletas
+                SELECT uf, inicio FROM radar.coletas
                 WHERE status = 'rodando' AND inicio > now() - interval '90 minutes'
                 LIMIT 1
             """)
@@ -252,15 +263,41 @@ def cmd_status():
     finally:
         con.close()
 
-    if ultima:
-        uf_col, inicio, fim, novos, atualizados, paginas = ultima
+    # Caso especial: radar.coletas vazia mas ouro tem dados migrados
+    if ultima is None:
+        if total_ouro:
+            print(f"Base disponivel: {total_ouro:,} editais migrados da base historica.")
+            if pub_min and pub_max:
+                print(f"  Publicacoes de {pub_min.strftime('%d/%m/%Y')} "
+                      f"a {pub_max.strftime('%d/%m/%Y')}")
+            print("  Nenhuma coleta registrada pelo novo coletor PostgreSQL.")
+        else:
+            print("Base sem dados. Execute a coleta primeiro.")
+        print("Sem coleta em andamento.")
+        return
+
+    # Ultima coleta bem-sucedida
+    if ultima_ok:
+        uf_col, inicio, novos, atualizados, paginas = ultima_ok
         inicio_br = inicio.astimezone(_BRT) if inicio.tzinfo else inicio
-        print(f"Ultima coleta: {inicio_br.strftime('%d/%m/%Y %H:%M')} (UF: {uf_col})")
+        print(f"Ultima coleta ok: {inicio_br.strftime('%d/%m/%Y %H:%M')} (UF: {uf_col})")
         if novos is not None:
             print(f"  Novos: {novos} | Atualizados: {atualizados} | Paginas: {paginas}")
     else:
-        print("Ultima coleta: nenhuma")
-    print(f"Total na ouro (divulgados): {total_ouro} edital(is)")
+        print("Ultima coleta ok: nenhuma")
+
+    # Ultima tentativa se foi erro
+    if ultima and ultima[2] == "erro":
+        uf_col, inicio, _, erro = ultima
+        inicio_br = inicio.astimezone(_BRT) if inicio.tzinfo else inicio
+        print(f"Ultima tentativa: {inicio_br.strftime('%d/%m/%Y %H:%M')} (UF: {uf_col}) — ERRO")
+        if erro:
+            print(f"  Erro: {erro[:120]}")
+
+    print(f"Total na ouro (divulgados): {total_ouro:,} edital(is)")
+    if pub_min and pub_max:
+        print(f"  Publicacoes de {pub_min.strftime('%d/%m/%Y')} "
+              f"a {pub_max.strftime('%d/%m/%Y')}")
 
     if rodando:
         uf_col, inicio = rodando

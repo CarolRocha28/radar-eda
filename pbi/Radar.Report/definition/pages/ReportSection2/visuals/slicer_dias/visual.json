@@ -11,70 +11,11 @@
   },
   "visual": {
     "visualType": "slicer",
-    "layout": {
-      "position": {
-        "x": 0,
-        "y": 0,
-        "z": 0,
-        "width": 1240,
-        "height": 60
-      },
-      "displayState": {
-        "mode": 0
-      }
-    },
     "projections": {
       "Values": [
         {
           "queryRef": "ouro.dias_para_encerrar",
           "active": false
-        }
-      ]
-    },
-    "prototypeQuery": {
-      "Version": 2,
-      "From": [
-        {
-          "Name": "o",
-          "Entity": "ouro",
-          "Type": 0
-        }
-      ],
-      "Select": [
-        {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Source": "o"
-              }
-            },
-            "Property": "dias_para_encerrar"
-          },
-          "Name": "ouro.dias_para_encerrar"
-        }
-      ],
-      "Where": [
-        {
-          "Condition": {
-            "Comparison": {
-              "ComparisonKind": 2,
-              "Left": {
-                "Column": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Source": "o"
-                    }
-                  },
-                  "Property": "dias_para_encerrar"
-                }
-              },
-              "Right": {
-                "Literal": {
-                  "Value": "0L"
-                }
-              }
-            }
-          }
         }
       ]
     },

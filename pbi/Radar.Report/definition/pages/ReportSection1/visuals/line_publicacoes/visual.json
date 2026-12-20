@@ -11,18 +11,6 @@
   },
   "visual": {
     "visualType": "lineChart",
-    "layout": {
-      "position": {
-        "x": 0,
-        "y": 0,
-        "z": 0,
-        "width": 820,
-        "height": 280
-      },
-      "displayState": {
-        "mode": 0
-      }
-    },
     "projections": {
       "Category": [
         {
@@ -34,60 +22,6 @@
         {
           "queryRef": "CountNonNull(ouro.id_pncp)",
           "active": false
-        }
-      ]
-    },
-    "prototypeQuery": {
-      "Version": 2,
-      "From": [
-        {
-          "Name": "o",
-          "Entity": "ouro",
-          "Type": 0
-        }
-      ],
-      "Select": [
-        {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Source": "o"
-              }
-            },
-            "Property": "publicado_em"
-          },
-          "Name": "ouro.publicado_em"
-        },
-        {
-          "Aggregation": {
-            "Expression": {
-              "Column": {
-                "Expression": {
-                  "SourceRef": {
-                    "Source": "o"
-                  }
-                },
-                "Property": "id_pncp"
-              }
-            },
-            "Function": 5
-          },
-          "Name": "CountNonNull(ouro.id_pncp)"
-        }
-      ],
-      "OrderBy": [
-        {
-          "Direction": 1,
-          "Expression": {
-            "Column": {
-              "Expression": {
-                "SourceRef": {
-                  "Source": "o"
-                }
-              },
-              "Property": "publicado_em"
-            }
-          }
         }
       ]
     },

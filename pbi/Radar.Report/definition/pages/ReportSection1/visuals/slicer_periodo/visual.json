@@ -11,46 +11,11 @@
   },
   "visual": {
     "visualType": "slicer",
-    "layout": {
-      "position": {
-        "x": 0,
-        "y": 0,
-        "z": 0,
-        "width": 400,
-        "height": 140
-      },
-      "displayState": {
-        "mode": 0
-      }
-    },
     "projections": {
       "Values": [
         {
           "queryRef": "ouro.publicado_em",
           "active": false
-        }
-      ]
-    },
-    "prototypeQuery": {
-      "Version": 2,
-      "From": [
-        {
-          "Name": "o",
-          "Entity": "ouro",
-          "Type": 0
-        }
-      ],
-      "Select": [
-        {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Source": "o"
-              }
-            },
-            "Property": "publicado_em"
-          },
-          "Name": "ouro.publicado_em"
         }
       ]
     },

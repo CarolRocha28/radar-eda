@@ -11,51 +11,11 @@
   },
   "visual": {
     "visualType": "card",
-    "layout": {
-      "position": {
-        "x": 0,
-        "y": 0,
-        "z": 0,
-        "width": 220,
-        "height": 100
-      },
-      "displayState": {
-        "mode": 0
-      }
-    },
     "projections": {
       "Values": [
         {
           "queryRef": "CountNonNull(ouro.id_pncp)",
           "active": false
-        }
-      ]
-    },
-    "prototypeQuery": {
-      "Version": 2,
-      "From": [
-        {
-          "Name": "o",
-          "Entity": "ouro",
-          "Type": 0
-        }
-      ],
-      "Select": [
-        {
-          "Aggregation": {
-            "Expression": {
-              "Column": {
-                "Expression": {
-                  "SourceRef": {
-                    "Source": "o"
-                  }
-                },
-                "Property": "id_pncp"
-              }
-            },
-            "Function": 5
-          },
-          "Name": "CountNonNull(ouro.id_pncp)"
         }
       ]
     },
