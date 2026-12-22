@@ -1,5 +1,3 @@
-# PROPOSTA — revisar e habilitar manualmente apos aprovacao.
-#
 # Secrets necessarios (GitHub → Settings → Secrets → Actions):
 #   DATABASE_URL — string do connection pooler do Supabase (escrita)
 #
@@ -26,6 +24,10 @@ on:
         required: false
         default: '7'
 
+# Permissao minima: o workflow so le o repositorio
+permissions:
+  contents: read
+
 # Impede duas execucoes simultaneas do mesmo workflow (cinto + suspensorio com o lock do BD)
 concurrency:
   group: coleta-diaria
@@ -51,11 +53,12 @@ jobs:
 
       # DATABASE_URL e passada como variavel de ambiente — sem arquivo .env no disco.
       # load_dotenv nao acha .env (nao existe), entao os.environ.get("DATABASE_URL") usa esta variavel.
+      # uf e dias entram por variavel de ambiente, nunca direto no comando
+      # (evita injecao de comando pelos campos do Run workflow)
       - name: Coletar editais
         run: |
-          python coletar.py \
-            --uf "${{ github.event.inputs.uf || 'MG' }}" \
-            --dias "${{ github.event.inputs.dias || '7' }}" \
-            --diaria
+          python coletar.py --uf "$UF" --dias "$DIAS" --diaria
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          UF: ${{ github.event.inputs.uf || 'MG' }}
+          DIAS: ${{ github.event.inputs.dias || '7' }}

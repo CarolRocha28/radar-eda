@@ -4,7 +4,7 @@ Uso:
     python supabase/aplicar_migration.py
 
     Requer DATABASE_URL no .env. Use a string do connection pooler:
-    DATABASE_URL=postgresql://postgres.akdbiachbqrzadstmzlu:SENHA@aws-0-us-east-2.pooler.supabase.com:6543/postgres
+    DATABASE_URL=postgresql://postgres.SEU_PROJECT_REF:SENHA@aws-0-us-east-2.pooler.supabase.com:6543/postgres
 
     Encontre em: Supabase -> Settings -> Database -> Connection pooling -> Connection string
 """

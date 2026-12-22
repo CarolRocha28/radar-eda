@@ -4,6 +4,18 @@ O Radar ajuda equipes comerciais a encontrar oportunidades de venda ao setor pú
 
 A coleta diária cobre **Minas Gerais**. Para outros estados, é possível solicitar uma busca sob demanda. Os dados ficam no PostgreSQL do Supabase e podem ser consultados pelo Telegram, pelo terminal ou em um relatório do Power BI.
 
+## Sobre este projeto
+
+Desenvolvido por **Carolina Rocha** durante a Imersão Engenharia de Dados Agêntica da [Xperiun](https://xperiun.com) (dezembro de 2026).
+
+O projeto foi construído com agentes de IA trabalhando como um time, seguindo as regras do [AGENTS.md](AGENTS.md):
+
+- **Claude Code** construiu a coleta, as consultas, a skill do Hermes e o painel.
+- **Codex** construiu o pipeline e a classificação por área e, na última etapa, revisou o projeto inteiro sem editar.
+- Cada agente só edita os próprios arquivos. Toda mudança parte do [PRD](PRD.md) e da [SPEC](SPEC.md).
+- O agente que conversa pelo Telegram acessa o banco com um usuário **somente leitura**, restrito à camada ouro e ao histórico de coletas.
+- Nenhuma credencial fica no código: só no `.env` local (fora do Git) e nos secrets do GitHub.
+
 [Como consultar](#como-consultar) · [Arquitetura](#arquitetura) · [Instalação no Windows](#instalação-no-windows) · [Coleta](#coleta) · [Power BI](#power-bi) · [Diagnóstico](#diagnóstico)
 
 ## Como consultar
@@ -71,7 +83,7 @@ Por exemplo, “mão de obra” é ignorada na regra de Obras. Um objeto que nã
 
 ## Instalação no Windows
 
-Os exemplos usam PowerShell, Python 3.11 e a pasta raiz do repositório. Para consultar a base existente, você precisa de acesso ao projeto privado e de uma conexão de leitura autorizada.
+Os exemplos usam PowerShell, Python 3.11 e a pasta raiz do repositório. Para rodar o projeto, você precisa do seu próprio projeto no Supabase, com o schema `radar` provisionado, e das conexões configuradas no `.env`.
 
 ```powershell
 git clone https://github.com/CarolRocha28/radar-eda.git
