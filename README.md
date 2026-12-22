@@ -167,7 +167,9 @@ Em outra máquina, revise os caminhos absolutos da skill antes de instalar. Com 
 .\.venv\Scripts\python.exe instalar_skill.py
 ```
 
-Confirme que `radar-licitacoes` aparece habilitada em `hermes skills list`. Para validar, pergunte ao bot quantos editais estão disponíveis e compare a resposta com `--status`. A operação contínua em VPS e o envio automático do resumo às 8h são etapas planejadas.
+Confirme que `radar-licitacoes` aparece habilitada em `hermes skills list`. Para validar, pergunte ao bot quantos editais estão disponíveis e compare a resposta com `--status`.
+
+O Hermes envia diariamente pelo Telegram o resumo dos editais publicados no dia anterior, gerado pela skill Radar com `consultar.py --resumo` a partir da camada ouro do Supabase.
 
 ## Power BI
 
